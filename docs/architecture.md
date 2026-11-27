@@ -22,6 +22,37 @@ requirement traceability. It connects four components:
 | `svf console spacecraft.yaml` | Runs in real time and takes operator commands (ping, mode, OBT, HK) |
 | `svf profiles` | Lists the bundled hardware profiles |
 
+`svf console` decodes every TM packet as it arrives and ties each TC
+verification report to its TC. Against `obsw_sim` (`bash
+scripts/build_obsw_sim.sh` first; housekeeping lines left out), a parameter
+set is rejected in SAFE and accepted after NOMINAL:
+
+```text
+$ svf console mission_mysat1/spacecraft_hil.yaml --fast \
+    -c "param set 0x20A0 20000; wait 1; mode nominal; wait 2; param set 0x20A0 20000; wait 1; status"
+svf> param set 0x20A0 20000
+  -> TC(20,1) #1 sent data=20a0469c4000
+svf> wait 1
+  <- t=    0.1s TM(1,2) TC(20,1) #1 rejected: 0x0007 not allowed in this mode
+svf> mode nominal
+  -> mode NOMINAL commanded
+svf> wait 2
+  <- t=    1.1s TM(1,1) TC #2 (sent by the adapter) accepted
+  <- t=    1.1s TM(1,7) TC #2 (sent by the adapter) completed
+  <- t=    1.1s TM(5,1) event 0x0005 (info)
+svf> param set 0x20A0 20000
+  -> TC(20,1) #3 sent data=20a0469c4000
+svf> wait 1
+  <- t=    3.1s TM(1,1) TC(20,1) #3 accepted
+  <- t=    3.1s TM(1,7) TC(20,1) #3 completed
+svf> status
+  sim t=4.1s  mode=NOMINAL  obt=4.0
+  link: TM 30/30 parsed, 0 dropped | TC 3 sent, 2 accepted, 2 completed, rejected: 0x0007 not allowed in this mode x1 | mode changes 2 | desyncs 0
+```
+
+`help` lists the commands; with `-c` or `--script`, an `expect` that is not
+met exits non-zero.
+
 The same from Python:
 
 ```python
