@@ -84,7 +84,6 @@ nav:
       - Compatibility: compatibility.md
       - Interfaces (ICD): icd.md
       - Equipment: equipment.md
-      - Equipment library: equipment-library.md
       - YAMCS mission database: yamcs-mdb.md
       - pytest plugin: plugin.md
   - Known limits: known-limits.md

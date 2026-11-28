@@ -144,18 +144,67 @@ def gen_equipment() -> dict[str, str]:
                         f"`{factory}()`", f"`{eq.equipment_id}`",
                         n_in, len(ports) - n_in,
                         level[0] if level else "not declared"])
-        sections.append(
-            f"### {name}\n\n`{factory}()`, default equipment ID "
-            f"`{eq.equipment_id}`.\n\n"
-            + _table(["Port", "Direction", "Unit", "Description"],
-                     [[f"`{p.name}`", p.direction.name, p.unit or "",
-                       p.description or ""] for p in ports]))
+        module = importlib.import_module(factory.rsplit(".", 1)[0])
+        doc = " ".join((module.__doc__ or "").strip().split("\n\n")[0].splitlines()[1:])
+        codes = sorted(((k, int(v)) for k, v in vars(module).items()
+                        if k.startswith(("STATUS_", "MODE_")) and not isinstance(v, bool)
+                        and isinstance(v, (int, float)) and float(v).is_integer()),
+                       key=lambda kv: (kv[0].split("_")[0], kv[1]))
+        moved, fixed = _ports_follow_id(name)
+        if not moved:
+            moves = "do not depend on the equipment ID"
+        elif fixed:
+            groups = sorted({f.rsplit(".", 1)[0] + ".*" for f in fixed})
+            moves = ("follow the equipment ID, except "
+                     + ", ".join(f"`{g}`" for g in groups))
+        else:
+            moves = "all follow the equipment ID"
+        text = f"### {name}\n\n"
+        if doc:
+            text += f"{doc.strip()}\n\n"
+        text += (f"`{factory}()`, default equipment ID `{eq.equipment_id}`; "
+                 f"its port names {moves}.\n\n")
+        if codes:
+            text += "Codes: " + ", ".join(f"`{k}` = {v}" for k, v in codes) + ".\n\n"
+        sections.append(text + _table(
+            ["Port", "Direction", "Unit", "Description"],
+            [[f"`{p.name}`", p.direction.name, p.unit or "", p.description or ""]
+             for p in ports]))
+    profiles = []
+    from svf.config.hardware_profile import _BUNDLED_PROFILES_DIR
+    for f in sorted(_BUNDLED_PROFILES_DIR.glob("*.yaml")):
+        prof = yaml.safe_load(f.read_text())
+        profiles.append([f"`{f.stem}`", f"`{prof.get('type', '')}`",
+                         str(prof.get("description", "")).strip(),
+                         prof.get("vendor", "")])
     return {
         "equipment-summary.md": _table(
             ["Model (`model:` in spacecraft YAML)", "Factory", "Default ID",
              "IN", "OUT", "Fidelity"], summary),
         "equipment-ports.md": "\n".join(sections),
+        "hardware-profiles.md": _table(["Profile", "Type", "Description", "Vendor"],
+                                       profiles),
     }
+
+
+def _ports_follow_id(name: str) -> tuple[bool, set[str]]:
+    """(any port renamed, ports kept) when the model is built under another ID."""
+    import inspect
+    from svf.config.spacecraft import _MODEL_REGISTRY
+    from svf.stores.command_store import CommandStore
+    from svf.stores.parameter_store import ParameterStore
+    module, factory_name = _MODEL_REGISTRY[name]
+    factory = getattr(importlib.import_module(module), factory_name)
+    if "equipment_id" not in inspect.signature(factory).parameters:
+        return False, set()
+    kwargs: dict[str, Any] = {}
+    if name == "orbital_environment":
+        kwargs = {"tle_line1": _TLE[0], "tle_line2": _TLE[1]}
+    a = factory(MagicMock(), ParameterStore(), CommandStore(), **kwargs)
+    b = factory(MagicMock(), ParameterStore(), CommandStore(),
+                equipment_id="other_id", **kwargs)
+    moved = set(a.ports) != set(b.ports)
+    return moved, (set(a.ports) & set(b.ports)) if moved else set()
 
 
 def gen_fidelity() -> dict[str, str]:
