@@ -3,7 +3,7 @@ L1 checks of the example files the docs include (docs/examples/), without a
 flight software binary. The L3 suite runs the integrate-obsw files against
 obsw_sim (tests/system/test_integrate_obsw_example.py).
 
-Implements: SVF-DEV-222, SVF-DEV-223, SVF-DEV-224
+Implements: SVF-DEV-222, SVF-DEV-223, SVF-DEV-224, SVF-DEV-227
 """
 from __future__ import annotations
 
@@ -127,3 +127,17 @@ def test_validation_tables_list_every_campaign() -> None:
     campaigns = sorted(p.name for p in (_REPO / "mission_mysat1" / "campaigns").glob("*.yaml"))
     assert all(f"`{c}`" in tables["validation-l4.md"] for c in campaigns)
     assert "`test_integrate_obsw_example.py`" in tables["validation-l3.md"]
+
+
+@pytest.mark.requirement("SVF-DEV-227")
+def test_equipment_page_states_which_ports_follow_the_equipment_id() -> None:
+    gen = _load(_GEN_DOCS)
+    moved, fixed = gen._ports_follow_id("gyroscope")
+    assert moved and {"aocs.truth.rate_x", "aocs.truth.rate_y", "aocs.truth.rate_z"} == fixed
+    assert gen._ports_follow_id("magnetometer") == (True, set())
+    assert gen._ports_follow_id("pcdu") == (False, set())
+    pages = gen.gen_equipment()
+    assert "except `aocs.truth.*`" in pages["equipment-ports.md"]
+    assert "`STATUS_OVER_TEMP` = " in pages["equipment-ports.md"]
+    profiles = sorted(p.stem for p in (_REPO / "src" / "svf" / "data" / "hardware_profiles").glob("*.yaml"))
+    assert all(f"`{p}`" in pages["hardware-profiles.md"] for p in profiles)

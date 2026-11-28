@@ -37,6 +37,15 @@ source of the list.
   `bdot_controller` closes the loop without flight software; no test checks
   that it and openobsw's b-dot agree for the same inputs.
 
+- **Sensors under other IDs do not reach the flight software.** The OBC
+  adapter fills the sensor frame from `aocs.mag.*`, `aocs.gyro.*` and
+  `aocs.str1.*`, the default equipment IDs, and the dynamics model writes the
+  true field as `aocs.mag.true_*`. `mission_mysat1/spacecraft_hil.yaml`
+  names its sensors `mag1` and `gyro1`, so against `obsw_sim` the
+  magnetometer and gyroscope fields of the sensor frame are zero and marked
+  invalid. Use the default IDs for the sensors that feed flight software
+  ([port names](equipment.md#port-names)).
+
 ## OBC modes
 
 - **The stub is not openobsw.** `ObcStub` reports mode transitions as

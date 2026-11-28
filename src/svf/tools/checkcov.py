@@ -54,7 +54,7 @@ KNOWN_GAPS: dict[str, str] = {
 # ── Fidelity table ────────────────────────────────────────────────────────────
 #
 # Maps SRDB model_id → (fidelity_level, display_name, f3_upgrade_note)
-# Derived from docs/equipment-library.md.  Update here when a model is
+# Shown on the generated docs/equipment.md page.  Update here when a model is
 # promoted; checkcov will catch inconsistencies with the SRDB automatically.
 #
 # F1 = functional stub   F2 = behavioural   F3 = high-fidelity   F4 = validated
