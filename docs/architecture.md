@@ -127,7 +127,7 @@ obsw:
   # port: 3456            # socket (required)
 
 equipment:
-  - id: mag1
+  - id: mag
     model: magnetometer
     hardware_profile: mag_default
     seed: 42              # optional, per model

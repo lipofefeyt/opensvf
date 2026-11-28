@@ -30,11 +30,13 @@ equipment IDs decide what is connected:
 - the dynamics model writes the true field as `aocs.mag.true_*`, which only
   a magnetometer with ID `mag` reads;
 - the OBC adapter fills the sensor frame from `aocs.mag.*`, `aocs.gyro.*`
-  and `aocs.str1.*` (see the [ICD](icd.md#sensor-frame-sources)), so the
-  sensors that feed flight software need the IDs `mag`, `gyro` and `str1`.
+  and `aocs.str1.*`, and writes the actuator frame to `aocs.mtq.*` and
+  `aocs.rw1` to `aocs.rw3` (see the [ICD](icd.md#sensor-frame-sources)), so
+  the equipment that exchanges data with flight software needs those IDs.
 
-`mission_mysat1/` names its sensors `mag1` and `gyro1`; see
-[known limits](known-limits.md#simulation).
+`svf validate`, and loading a spacecraft, warn when a pipe or socket
+spacecraft names these models otherwise, or when a magnetometer next to the
+dynamics model is not `mag`. MySat-1 uses these IDs.
 
 ## Hardware profiles
 

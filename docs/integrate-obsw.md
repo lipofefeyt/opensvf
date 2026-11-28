@@ -66,7 +66,9 @@ The three files below are the ones CI runs against `obsw_sim`
 `spacecraft.yaml`, or change `obsw.binary`.
 
 `spacecraft.yaml` names the binary and the models that fill the sensor frame
-and take the actuator frame:
+and take the actuator frame. Their IDs are the ones the adapter reads and
+writes (`mag`, `gyro`, `str1`, `mtq`, `rw1` to `rw3`); `svf validate` warns
+about any other:
 
 ```yaml
 --8<-- "docs/examples/integrate-obsw/spacecraft.yaml"

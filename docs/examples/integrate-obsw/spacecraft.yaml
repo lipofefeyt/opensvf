@@ -6,16 +6,16 @@ obsw:
   binary: bin/my_obsw     # relative to this file; aarch64 runs under QEMU
 
 equipment:                # the models that fill the sensor frame
-  - id: mag1
+  - id: mag
     model: magnetometer
     hardware_profile: mag_default
-  - id: gyro1
+  - id: gyro
     model: gyroscope
     hardware_profile: gyro_default
   - id: str1
     model: star_tracker
     hardware_profile: str_default
-  - id: mtq1              # takes the actuator frame dipoles
+  - id: mtq              # takes the actuator frame dipoles
     model: magnetorquer
     hardware_profile: mtq_default
 

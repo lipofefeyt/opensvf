@@ -7,13 +7,13 @@ obsw:
 equipment:
   - id: kde
     model: dynamics
-  - id: mag1
+  - id: mag
     model: magnetometer
     hardware_profile: mag_default
   - id: rw1
     model: reaction_wheel
     hardware_profile: rw_default
-  - id: mtq1
+  - id: mtq
     model: magnetorquer
 
 buses:
