@@ -1,0 +1,108 @@
+# Changelog
+
+<!-- --8<-- [start:changelog] -->
+Changes per release, newest first. Each version links its GitHub release,
+which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
+
+## Unreleased (1.4.0)
+
+The documentation release: a versioned site that says only what the code
+does, built and checked in CI, with openobsw v0.20.
+
+- **Documentation site** (#211 to #213, #216 to #218, #220): pinned MkDocs toolchain with a
+  strict build and a link check on every pull request; pages in five
+  sections, shared with openobsw; reference pages generated from the sources
+  (compatibility, equipment and fidelity, YAMCS mission database, PUS
+  services, validation tables); the ICD links openobsw's frame definitions at
+  the pinned release; every page checked against the code; new pages:
+  integrate your flight software, OBC modes, validation, system tests, known
+  limits. Every `svf` import shown in the docs is executed in CI, and the
+  longer examples are files that tests run (SVF-DEV-222 to 224).
+- **Data pack PDFs** (#220, SVF-DEV-226): the ADD, SVS and ICD are built from
+  the site pages and attached to each release.
+- **`checkcons`** (#214, SVF-DEV-221): reads the C frame structs from
+  openobsw's `sim/sensor_inject.h` only; a new check 10 keeps the
+  compatibility page and the README in step with `.openobsw-version`; CI runs
+  `checkcons --obsw` against the pinned openobsw.
+- **Missed TC syncs** (#219, SVF-DEV-225): a TC frame without its `0xFF` is
+  counted in `LinkHealth` (`tc_syncs_missed`) and makes the link unhealthy;
+  before, only the sensor frame's sync was counted.
+- `CHANGELOG.md`; a shorter README that links the site; CONTRIBUTING
+  corrected.
+
+## [1.3.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.3.0) - 2026-11-23
+
+Recovery evidence, with openobsw v0.19 and pinned to v0.20.
+
+- Wire protocol v4 and an OBC thermal input: the 50-byte sensor frame with
+  `obc_temperature_raw` and `thermal_valid`, from the new `obc_thermal`
+  model; the adapter refuses an `obsw_sim` that names another protocol
+  (SVF-DEV-219).
+- Housekeeping decoded from the SRDB set layouts into `dhs.obc.*`; a report
+  that does not match its layout makes the link unhealthy (SVF-DEV-217).
+- S5 mode events on openobsw's IDs `0x0002`, `0x0004`, `0x0005`; HK set 3
+  stays the authoritative mode (SVF-DEV-216).
+- Step events in the campaign JSON (SVF-DEV-218).
+- `duration_s` equipment faults expire (SVF-DEV-132).
+- A sim that exits is reported at once with its exit status and stderr
+  (SVF-DEV-220).
+- L3 tests: TM header time follows OBT; one mode event per commanded
+  transition.
+- The Renode ZynqMP CI job tests something or fails.
+
+## [1.2.1](https://github.com/lipofefeyt/opensvf/releases/tag/v1.2.1) - 2026-11-01
+
+- `svf console`: drive the spacecraft by hand, every decoded TM printed,
+  TC verification tied to its TC (SVF-DEV-215).
+- OBSW link health in every campaign result; a PASS on a link that dropped
+  TM or lost sync becomes FAIL (SVF-DEV-214).
+- `HilAdapter.add_tm_listener()`.
+- `spacecraft_hil.yaml` uses `bin/obsw_sim` built from the pinned openobsw.
+
+## [1.2.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.2.0) - 2026-10-31
+
+Aligned with openobsw v0.18; the path to the real flight software, which the
+stub never exercised, fixed.
+
+- Mode constants follow openobsw's SRDB: STANDBY 0, SAFE 1, NOMINAL 2;
+  PAYLOAD moves to 3.
+- TM is parsed without a Packet Error Control field; before, every
+  `obsw_sim` packet was dropped (SVF-DEV-205, 206).
+- Adapter TCs built with `PusTcBuilder`; before, openobsw rejected them
+  (SVF-DEV-207).
+- `receive_tc()` queues; a TC from a procedure or YAMCS no longer freezes the
+  simulation (SVF-DEV-208).
+- Temporal monitors observe every write (SVF-DEV-213).
+- `ensure_nominal()`, named TM(1,2) failure codes, S11/S12/S19 verified
+  against `obsw_sim` (SVF-DEV-209 to 211).
+- CI runs L3 against the openobsw release in `.openobsw-version`
+  (SVF-DEV-212).
+
+## [1.1.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.1.0) - 2026-10-24
+
+- SMP-aligned model interface: `ISmpModel` through `SmpEquipmentMixin`, the
+  ECSS-E-ST-40-07C component states, `checksmp` (M50, M63). Alignment, not
+  SMP compliance.
+- PUS S15 and S23 (M51); S6 and S8, wire-compatible with openobsw (M52).
+- Breaking: `SmpState.INITIALISED`, `EXECUTING` and `TERMINATED` removed.
+
+## [1.0.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.0.0) - 2026-10-24
+
+- Closed-loop detumbling (M49): rigid-body dynamics, B-field rotated into
+  the body frame; the YAMCS demo detumbles.
+
+## Before 1.0
+
+| Version | Date | Release |
+|---|---|---|
+| [0.9.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.9.0) | 2026-06-19 | YAMCS end-to-end demo, XTCE packet decoding (M48) |
+| [0.8.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.8.0) | 2026-06-06 | FreeRTOS HIL, F3 sensor fidelity, SRDB control layer |
+| [0.7.1](https://github.com/lipofefeyt/opensvf/releases/tag/v0.7.1) | 2026-05-23 | Packaging fixes |
+| [0.7.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.7.0) | 2026-05-23 | YAMCS integration, MySat-1 reference mission, toolchain |
+| [0.6.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.6.0) | 2026-04-11 | ADCS closed loop |
+| [0.5.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.5.0) | 2026-04-08 | |
+| [0.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.4.0) | 2026-04-07 | |
+| [0.3.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.3.0) | 2026-04-03 | |
+| [0.2.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.2.0) | 2026-04-04 | |
+| [0.1.0](https://github.com/lipofefeyt/opensvf/releases/tag/v0.1.0) | 2026-03-26 | First release |
+<!-- --8<-- [end:changelog] -->

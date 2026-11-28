@@ -14,4 +14,7 @@ Each release is tested in CI against the openobsw release pinned in
 The [openobsw documentation](https://openobsw.readthedocs.io/) describes the
 flight software side.
 
-A changelog is added with release 1.4.0.
+The changelog follows; its source is
+[`CHANGELOG.md`](https://github.com/lipofefeyt/opensvf/blob/main/CHANGELOG.md).
+
+--8<-- "CHANGELOG.md:changelog"
