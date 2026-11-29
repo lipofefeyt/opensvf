@@ -4,12 +4,12 @@
 Changes per release, newest first. Each version links its GitHub release,
 which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
-## Unreleased (1.4.0)
+## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 
 The documentation release: a versioned site that says only what the code
 does, built and checked in CI, with openobsw v0.20.
 
-- **Documentation site** (#211 to #213, #216 to #218, #220): pinned MkDocs toolchain with a
+- **Documentation site** (#211 to #213, #216 to #218, #220, #222): pinned MkDocs toolchain with a
   strict build and a link check on every pull request; pages in five
   sections, shared with openobsw; reference pages generated from the sources
   (compatibility, equipment and fidelity, YAMCS mission database, PUS
