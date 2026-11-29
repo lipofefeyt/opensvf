@@ -31,7 +31,7 @@ The flight software it is tested with, openobsw, is documented at
 
 | Package | Version | Notes |
 |---|---|---|
-| opensvf | v1.3.0 | Python 3.10+, CI on 3.12 |
+| opensvf | v1.4.0 | Python 3.10+, CI on 3.12 |
 | openobsw | v0.20 (pinned in `.openobsw-version`) | C11, wire protocol v4 |
 | opensvf-kde | v0.1.0+ (SGP4 + RK4 build, Aug 2026) | C++ / Eigen3 |
 | YAMCS | 5.12.6 | Java 21+ |
