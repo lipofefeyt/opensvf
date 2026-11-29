@@ -636,6 +636,9 @@ The data pack (Architecture Description, Software Validation Specification, Inte
 **SVF-DEV-227** `[SYS]` `IMPLEMENTED`
 The generated equipment reference shall give, for every model in the spacecraft loader registry, the first paragraph of its module description, its status and mode codes (`STATUS_*`, `MODE_*` integer constants) and whether its port names follow the equipment ID, naming the ports that do not (found by building the model under two IDs); and it shall list every bundled hardware profile with its type, description and vendor. It replaces the hand-kept equipment library page.
 
+**SVF-DEV-228** `[DHS]` `IMPLEMENTED`
+The MySat-1 spacecraft files and the integrate-obsw example shall name the equipment whose ports `OBCEmulatorAdapter` and the dynamics model use by fixed names with those IDs: magnetometer `mag`, gyroscope `gyro`, star tracker `str1`, magnetorquer `mtq`, reaction wheels `rw1` to `rw3`. `SpacecraftValidator` shall warn (`OBC_ADAPTER_EQUIPMENT_ID`) when a pipe or socket spacecraft has one of these models but no instance with an accepted ID, saying whether the flight software then gets no sensor data or the actuator no command, and (`DYNAMICS_EQUIPMENT_ID`) when a spacecraft with the dynamics model has magnetometers but none named `mag`; `SpacecraftLoader` shall log the same warnings at load. The L3 suite shall show with `mission_mysat1/spacecraft_hil.yaml` that `obsw_sim` commands nonzero magnetorquer dipoles from the magnetometer it receives. Before this, MySat-1 named them `mag1`, `gyro1` and `mtq1`, so `obsw_sim` got zero, invalid sensor fields and three stub-mode procedures failed.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1207,6 +1210,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-225   | DHS  | IMPLEMENTED |  -  | test_missed_tc_sync_makes_the_link_unhealthy |
 | SVF-DEV-226   | SYS  | IMPLEMENTED |  -  | test_snippets_expand_files_and_sections_with_indentation |
 | SVF-DEV-227   | SYS  | IMPLEMENTED |  -  | test_equipment_page_states_which_ports_follow_the_equipment_id |
+| SVF-DEV-228   | DHS  | IMPLEMENTED |  -  | test_renamed_sensors_and_actuators_warn_in_pipe_mode |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |

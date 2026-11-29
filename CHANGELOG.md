@@ -27,6 +27,13 @@ does, built and checked in CI, with openobsw v0.20.
 - **Missed TC syncs** (#219, SVF-DEV-225): a TC frame without its `0xFF` is
   counted in `LinkHealth` (`tc_syncs_missed`) and makes the link unhealthy;
   before, only the sensor frame's sync was counted.
+- **MySat-1 sensors reach the flight software** (SVF-DEV-228): the
+  magnetometer, gyroscope and magnetorquer are named `mag`, `gyro` and `mtq`,
+  the IDs the OBC adapter uses; before, `spacecraft_hil.yaml` gave `obsw_sim`
+  zero, invalid sensor fields, and TC-AOCS-001, TC-DEMO-001 and TC-DEMO-002
+  failed in stub mode. `svf validate` and loading warn about other IDs.
+  Procedures that used `aocs.mag1.*` or `aocs.gyro1.*` must use
+  `aocs.mag.*` and `aocs.gyro.*`.
 - `CHANGELOG.md`; a shorter README that links the site; CONTRIBUTING
   corrected.
 

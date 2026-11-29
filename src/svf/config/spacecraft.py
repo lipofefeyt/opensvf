@@ -137,6 +137,9 @@ class SpacecraftLoader:
             cfg = yaml.safe_load(f)
 
         cls._validate_config(cfg, path.parent)
+        from svf.config.validator import SpacecraftValidator
+        for issue in SpacecraftValidator.fixed_port_id_warnings(cfg):
+            logger.warning(f"[spacecraft] {issue.message}")
         spacecraft_name = cfg.get("spacecraft", "Unknown")
         logger.info(f"[spacecraft] Loading: {spacecraft_name}")
 

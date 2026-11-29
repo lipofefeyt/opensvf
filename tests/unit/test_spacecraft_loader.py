@@ -26,9 +26,9 @@ class TestSpacecraftLoaderSuite:
             EXAMPLES_DIR / "spacecraft.yaml"
         )
         model_ids = [m.equipment_id for m in master._models]
-        assert "mag1" in model_ids
-        assert "gyro1" in model_ids
-        assert "mtq1" in model_ids
+        assert "mag" in model_ids
+        assert "gyro" in model_ids
+        assert "mtq" in model_ids
         assert "rw1" in model_ids
         assert "str1" in model_ids
         # kde (dynamics FMU) is optional  -  commented out in spacecraft.yaml

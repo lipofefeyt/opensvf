@@ -10,6 +10,9 @@ Checks performed:
   - Bus address conflicts: CAN IDs, SpW logical addresses, 1553 RT/SA (SVF-DEV-153)
   - Wiring overrides that reference undefined equipment
   - OBT parameter init file: existence and parse validity
+  - Equipment IDs the OBC adapter and the dynamics model read and write
+    (SVF-DEV-228): a warning when no instance of a sensor or actuator model
+    has the ID whose ports they use
 
 Usage:
     issues = SpacecraftValidator.from_file("spacecraft.yaml")
@@ -19,7 +22,7 @@ Usage:
     # Or raise on any error:
     SpacecraftValidator.validate_or_raise("spacecraft.yaml")
 
-Implements: SVF-DEV-152, SVF-DEV-153
+Implements: SVF-DEV-152, SVF-DEV-153, SVF-DEV-228
 """
 from __future__ import annotations
 
@@ -49,6 +52,19 @@ class ValidationFailed(Exception):
         super().__init__(
             f"{len(errors)} validation error(s):\n{lines}"
         )
+
+
+# Equipment IDs whose ports OBCEmulatorAdapter uses (obc_emulator.py
+# _send_sensor_frame and _parse_actuator; checkcons keeps the same mapping):
+# model -> (accepted IDs, True for a sensor the adapter reads, False for an
+# actuator it commands).
+ADAPTER_EQUIPMENT_IDS: dict[str, tuple[tuple[str, ...], bool]] = {
+    "magnetometer": (("mag",), True),
+    "gyroscope": (("gyro",), True),
+    "star_tracker": (("str1",), True),
+    "magnetorquer": (("mtq",), False),
+    "reaction_wheel": (("rw1", "rw2", "rw3"), False),
+}
 
 
 class SpacecraftValidator:
@@ -90,11 +106,65 @@ class SpacecraftValidator:
         self._check_bus_address_conflicts(cfg, issues)
         self._check_wiring_overrides(cfg, issues)
         self._check_obt_param_file(cfg, base_dir, issues)
+        self._check_fixed_port_ids(cfg, issues)
         return issues
 
     # ------------------------------------------------------------------ #
     # Individual checks                                                    #
     # ------------------------------------------------------------------ #
+
+    @classmethod
+    def fixed_port_id_warnings(cls, cfg: dict[str, Any]) -> list[ValidationIssue]:
+        """The equipment-ID warnings alone; SpacecraftLoader logs them at load."""
+        issues: list[ValidationIssue] = []
+        cls()._check_fixed_port_ids(cfg, issues)
+        return issues
+
+    def _check_fixed_port_ids(
+        self, cfg: dict[str, Any], issues: list[ValidationIssue]
+    ) -> None:
+        """
+        Warn when a model's ports do not match the fixed names another model
+        uses. Ports follow the equipment ID, but OBCEmulatorAdapter fills the
+        sensor frame from, and writes the actuator frame to, fixed names
+        (ADAPTER_EQUIPMENT_IDS), and the dynamics model writes the true field
+        as aocs.mag.true_*. A spacecraft that names these models otherwise
+        runs, with zero, invalid data at the flight software.
+        """
+        by_model: dict[str, list[str]] = {}
+        for eq in cfg.get("equipment", []):
+            if eq.get("model") and eq.get("id"):
+                by_model.setdefault(str(eq["model"]), []).append(str(eq["id"]))
+
+        obsw = cfg.get("obsw") or {}
+        if obsw and obsw.get("type", "pipe") in ("pipe", "socket"):
+            for model, (ids, sensor) in ADAPTER_EQUIPMENT_IDS.items():
+                present = by_model.get(model, [])
+                if present and not set(present) & set(ids):
+                    names = ", ".join(f"'{i}'" for i in present)
+                    want = " or ".join(f"'{i}'" for i in ids)
+                    effect = (f"fills the sensor frame from aocs.{ids[0]}.*, so the "
+                              f"flight software gets no {model} data" if sensor else
+                              f"writes the actuator frame to aocs.{ids[0]}.*, so the "
+                              f"{model} gets no command from the flight software")
+                    issues.append(ValidationIssue(
+                        severity="warning",
+                        code="OBC_ADAPTER_EQUIPMENT_ID",
+                        message=f"{model} {names}: the OBC adapter {effect}. "
+                                f"Name the {model} {want}.",
+                    ))
+
+        mags = by_model.get("magnetometer", [])
+        if "dynamics" in by_model and mags and "mag" not in mags:
+            issues.append(ValidationIssue(
+                severity="warning",
+                code="DYNAMICS_EQUIPMENT_ID",
+                message=("the dynamics model writes the true field as "
+                         "aocs.mag.true_*; magnetometer "
+                         + ", ".join(f"'{i}'" for i in mags)
+                         + " reads its own ID's ports, so it gets no truth "
+                           "input. Name the magnetometer 'mag'."),
+            ))
 
     def _check_duplicate_equipment_ids(
         self, cfg: dict[str, Any], issues: list[ValidationIssue]

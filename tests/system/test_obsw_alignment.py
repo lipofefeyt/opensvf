@@ -721,3 +721,29 @@ def test_console_failed_expect_exits_nonzero(capsys: pytest.CaptureFixture[str])
     code = run_console(master, ["expect 5,4 1"], realtime=False)
     assert code == 1
     assert "FAILED: expected TM(5,4)" in capsys.readouterr().out
+
+
+# ── MySat-1 HIL sensors reach the flight software (SVF-DEV-228) ─────────────
+
+@pytest.mark.requirement("SVF-DEV-228")
+def test_mysat1_hil_magnetometer_reaches_the_flight_software() -> None:
+    """With mission_mysat1/spacecraft_hil.yaml, obsw_sim's b-dot commands the
+    magnetorquer from the magnetometer it receives: nonzero dipoles in the
+    actuator frame. Before the sensors used the IDs the adapter reads, the
+    sensor frame carried zero, invalid fields and the dipoles stayed 0."""
+    from svf.config.spacecraft import SpacecraftLoader
+    master = SpacecraftLoader.load(_repo / "mission_mysat1" / "spacecraft_hil.yaml")
+    master._stop_time = 5.0
+    cmd = master._command_store
+    store = master._param_store
+    assert cmd is not None and store is not None
+    cmd.inject("aocs.mag.power_enable", 1.0, source_id="test")
+    cmd.inject("aocs.gyro.power_enable", 1.0, source_id="test")
+    master.run()
+    status = store.read("aocs.mag.status")
+    assert status is not None and status.value == 1.0, "magnetometer not powered"
+    dipoles = [cmd.peek(f"aocs.mtq.dipole_{a}") for a in "xyz"]
+    assert all(d is not None and d.source_id == "obc-emu" for d in dipoles), \
+        "no actuator frame from obsw_sim"
+    assert any(d is not None and abs(d.value) > 0.0 for d in dipoles), \
+        "obsw_sim b-dot commanded zero dipoles: no valid magnetometer data"

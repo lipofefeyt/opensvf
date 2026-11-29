@@ -12,11 +12,11 @@ equipment:
   #   model: dynamics
 
   # AOCS sensors
-  - id: mag1
+  - id: mag
     model: magnetometer
     hardware_profile: mag_default
 
-  - id: gyro1
+  - id: gyro
     model: gyroscope
     hardware_profile: gyro_default
 
@@ -32,7 +32,7 @@ equipment:
     model: reaction_wheel
     hardware_profile: rw_default
 
-  - id: mtq1
+  - id: mtq
     model: magnetorquer
     hardware_profile: mtq_default
 

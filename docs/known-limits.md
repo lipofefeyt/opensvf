@@ -37,13 +37,10 @@ source of the list.
   `bdot_controller` closes the loop without flight software; no test checks
   that it and openobsw's b-dot agree for the same inputs.
 
-- **Sensors under other IDs do not reach the flight software.** The OBC
-  adapter fills the sensor frame from `aocs.mag.*`, `aocs.gyro.*` and
-  `aocs.str1.*`, the default equipment IDs, and the dynamics model writes the
-  true field as `aocs.mag.true_*`. `mission_mysat1/spacecraft_hil.yaml`
-  names its sensors `mag1` and `gyro1`, so against `obsw_sim` the
-  magnetometer and gyroscope fields of the sensor frame are zero and marked
-  invalid. Use the default IDs for the sensors that feed flight software
+- **The OBC adapter uses fixed equipment IDs.** It fills the sensor frame
+  from `mag`, `gyro` and `str1` and commands `mtq` and `rw1` to `rw3`; the
+  dynamics model writes the true field for `mag`. Other IDs are not
+  configurable; `svf validate` and loading a spacecraft warn about them
   ([port names](equipment.md#port-names)).
 
 ## OBC modes
@@ -64,10 +61,6 @@ source of the list.
 
 - **L4 campaigns do not run in CI**, and every MySat-1 campaign uses the
   stub `spacecraft.yaml`.
-- **Three MySat-1 procedures fail in stub mode**: TC-AOCS-001
-  (`aocs_campaign.yaml`), TC-DEMO-001 and TC-DEMO-002 (`demo_campaign.yaml`)
-  read `aocs.mtq.status` and `aocs.mag.status`, while `spacecraft.yaml`
-  names the equipment `mtq1` and `mag1`.
 
 ## Observing the OBSW
 

@@ -73,10 +73,10 @@ obsw:
   type: stub          # swap to 'pipe' when you have an openobsw binary
 
 equipment:
-  - id: mag1
+  - id: mag
     model: magnetometer
     hardware_profile: mag_default
-  - id: gyro1
+  - id: gyro
     model: gyroscope
     hardware_profile: gyro_default
   ...
@@ -99,14 +99,14 @@ class SensorPowerOn(Procedure):
 
     def run(self, ctx: ProcedureContext) -> None:
         self.step("Send power-enable to magnetometer and gyroscope")
-        ctx.inject("aocs.mag1.power_enable",  1.0)
-        ctx.inject("aocs.gyro1.power_enable", 1.0)
+        ctx.inject("aocs.mag.power_enable",  1.0)
+        ctx.inject("aocs.gyro.power_enable", 1.0)
 
         self.step("Wait 2 s for sensor initialisation")
         ctx.wait(2.0)
 
         self.step("Verify magnetometer status nominal")
-        ctx.assert_parameter("aocs.mag1.status", equals=1.0)
+        ctx.assert_parameter("aocs.mag.status", equals=1.0)
 ```
 
 Key `ProcedureContext` methods:
