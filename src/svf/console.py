@@ -314,8 +314,12 @@ def run_console(master: SimulationMaster, commands: Optional[list[str]] = None,
     code = 0
     try:
         if commands is not None:
+            last = ""
             for line in commands:
                 console.out(f"svf> {line}")
+                words = line.split("#", 1)[0].split()
+                if words:
+                    last = words[0].lower()
                 try:
                     if not console.execute(line):
                         break
@@ -323,7 +327,8 @@ def run_console(master: SimulationMaster, commands: Optional[list[str]] = None,
                     console.out(f"  FAILED: {exc}")
                     code = 1
                     break
-            console.execute("status")
+            if last != "status":                 # a script ending in status shows it once
+                console.execute("status")
         else:
             console.out("svf console  -  type 'help' for commands, 'quit' to leave")
             while True:
