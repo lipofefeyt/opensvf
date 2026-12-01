@@ -13,6 +13,9 @@ Checks performed:
   - Equipment IDs the OBC adapter and the dynamics model read and write
     (SVF-DEV-228): a warning when no instance of a sensor or actuator model
     has the ID whose ports they use
+  - The dynamics FMU (SVF-DEV-230): an error when the FMU a dynamics
+    equipment would load is not found ('fmu:', SVF_DYNAMICS_FMU, or
+    models/ of a repository checkout)
 
 Usage:
     issues = SpacecraftValidator.from_file("spacecraft.yaml")
@@ -22,7 +25,7 @@ Usage:
     # Or raise on any error:
     SpacecraftValidator.validate_or_raise("spacecraft.yaml")
 
-Implements: SVF-DEV-152, SVF-DEV-153, SVF-DEV-228
+Implements: SVF-DEV-152, SVF-DEV-153, SVF-DEV-228, SVF-DEV-230
 """
 from __future__ import annotations
 
@@ -107,6 +110,7 @@ class SpacecraftValidator:
         self._check_wiring_overrides(cfg, issues)
         self._check_obt_param_file(cfg, base_dir, issues)
         self._check_fixed_port_ids(cfg, issues)
+        self._check_dynamics_fmu(cfg, base_dir, issues)
         return issues
 
     # ------------------------------------------------------------------ #
@@ -165,6 +169,25 @@ class SpacecraftValidator:
                          + " reads its own ID's ports, so it gets no truth "
                            "input. Name the magnetometer 'mag'."),
             ))
+
+    def _check_dynamics_fmu(
+        self, cfg: dict[str, Any], base_dir: Path, issues: list[ValidationIssue]
+    ) -> None:
+        """Error when a dynamics equipment's FMU would not be found at load."""
+        from svf.models.dynamics.fmu.DynamicsFmu import find_dynamics_fmu
+
+        for eq in cfg.get("equipment", []):
+            if eq.get("model") != "dynamics":
+                continue
+            fmu = eq.get("fmu")
+            try:
+                find_dynamics_fmu(base_dir / str(fmu) if fmu is not None else None)
+            except FileNotFoundError as exc:
+                issues.append(ValidationIssue(
+                    severity="error",
+                    code="DYNAMICS_FMU_NOT_FOUND",
+                    message=f"equipment '{eq.get('id')}': {exc}",
+                ))
 
     def _check_duplicate_equipment_ids(
         self, cfg: dict[str, Any], issues: list[ValidationIssue]

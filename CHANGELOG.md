@@ -14,6 +14,10 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   now `0xF001` and PAYLOAD entry `0xF003`. A stub-mode procedure that checked
   the old IDs must use the new ones; `checkcons` check 8 now compares the
   stub's events with openobsw (#225, SVF-DEV-229).
+- **Added:** the dynamics model takes its FMU from `fmu:` in
+  `spacecraft.yaml` (relative to that file) or `SVF_DYNAMICS_FMU`, so it runs
+  from `pip install opensvf`; `svf validate` reports a missing FMU
+  (#228, SVF-DEV-230).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 
