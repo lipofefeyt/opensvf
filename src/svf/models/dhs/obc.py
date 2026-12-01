@@ -46,6 +46,29 @@ MODE_SAFE    = 1
 MODE_NOMINAL = 2
 MODE_PAYLOAD = 3
 
+# S5 events the OBC model reports. An event openobsw also defines
+# (srdb/data/events.yaml) has openobsw's name, ID and severity, so a procedure
+# that checks an event ID means the same in stub and pipe mode; checkcons
+# check 8 compares this table with openobsw. Events only this model reports
+# are in the simulator-only range 0xF000-0xFFFF, which openobsw does not use.
+OPENOBSW_EVENTS: dict[str, int] = {
+    "safe_mode_entry": 0x0002,
+    "standby_entry":   0x0004,
+    "nominal_entry":   0x0005,
+    "watchdog_expiry": 0x0010,
+}
+SIM_ONLY_EVENT_MIN = 0xF000
+EVENT_WATCHDOG_WARNING = 0xF001     # watchdog not kicked for one period
+EVENT_PAYLOAD_ENTRY    = 0xF003     # PAYLOAD is an opensvf-only mode
+
+# Mode -> (event announcing the transition into it, severity), as openobsw.
+MODE_ENTRY_EVENTS: dict[int, tuple[int, int]] = {
+    MODE_SAFE:    (OPENOBSW_EVENTS["safe_mode_entry"], EventSeverity.HIGH),
+    MODE_STANDBY: (OPENOBSW_EVENTS["standby_entry"], EventSeverity.INFORMATIVE),
+    MODE_NOMINAL: (OPENOBSW_EVENTS["nominal_entry"], EventSeverity.INFORMATIVE),
+    MODE_PAYLOAD: (EVENT_PAYLOAD_ENTRY, EventSeverity.INFORMATIVE),
+}
+
 # Watchdog status constants
 WDG_NOMINAL  = 0
 WDG_WARNING  = 1
@@ -262,7 +285,7 @@ class ObcEquipment(HilAdapter):
                 # Generate S5 low severity event
                 tm = PusService5.report(
                     severity=EventSeverity.LOW,
-                    event_id=0x0001,  # WDG_TIMEOUT_WARNING
+                    event_id=EVENT_WATCHDOG_WARNING,
                     tm_apid=self._config.apid,
                     sequence_count=self._next_tm_seq(),
                     timestamp=int(t),
@@ -272,17 +295,18 @@ class ObcEquipment(HilAdapter):
             elif elapsed > self._config.watchdog_period_s * 2:
                 self._wdg_status = WDG_RESET
                 self._reset_count += 1
-                self._mode = MODE_SAFE
                 self._wdg_last_kick = t
                 tm = PusService5.report(
                     severity=EventSeverity.HIGH,
-                    event_id=0x0002,  # WDG_RESET
+                    event_id=OPENOBSW_EVENTS["watchdog_expiry"],
                     tm_apid=self._config.apid,
                     sequence_count=self._next_tm_seq(),
                     timestamp=int(t),
                 )
                 self._enqueue_tm([tm])
                 logger.warning(f"[obc] Watchdog reset at t={t:.1f}s")
+                if self._mode != MODE_SAFE:      # openobsw: a safe trigger
+                    self._transition_mode(MODE_SAFE, t)
 
         # ── Memory fill ────────────────────────────────────────────────
         dump_cmd = self.read_port("dhs.obc.memory_dump_cmd")
@@ -325,19 +349,20 @@ class ObcEquipment(HilAdapter):
         self._generate_hk_reports(t)
 
     def _transition_mode(self, new_mode: int, t: float) -> None:
-        """Execute a mode transition with S5 event reporting."""
+        """Execute a mode transition, reported as openobsw reports it."""
         old_mode = self._mode
         self._mode = new_mode
-        event_id = 0x0010 + new_mode  # 0x10=safe, 0x11=nominal, 0x12=payload
-        tm = PusService5.report(
-            severity=EventSeverity.INFORMATIVE,
-            event_id=event_id,
-            tm_apid=self._config.apid,
-            sequence_count=self._next_tm_seq(),
-            auxiliary_data=struct.pack(">BB", old_mode, new_mode),
-            timestamp=int(t),
-        )
-        self._enqueue_tm([tm])
+        entry = MODE_ENTRY_EVENTS.get(new_mode)
+        if entry is not None:
+            event_id, severity = entry
+            tm = PusService5.report(
+                severity=severity,
+                event_id=event_id,
+                tm_apid=self._config.apid,
+                sequence_count=self._next_tm_seq(),
+                timestamp=int(t),
+            )
+            self._enqueue_tm([tm])
         logger.info(
             f"[obc] Mode transition: {old_mode} -> {new_mode} at t={t:.1f}s"
         )

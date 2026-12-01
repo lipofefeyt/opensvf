@@ -45,12 +45,10 @@ source of the list.
 
 ## OBC modes
 
-- **The stub is not openobsw.** `ObcStub` reports mode transitions as
-  events `0x0010 + mode` and resets to SAFE with event `0x0002` when its
-  watchdog is not kicked for 60 s; openobsw uses `0x0002`, `0x0004`,
-  `0x0005` for transitions and `0x0010` for `watchdog_expiry`. A stub-mode
-  check of event IDs or the watchdog says nothing about openobsw
-  ([OBC modes](obc-modes.md#stub)).
+- **The stub is not openobsw.** `ObcStub` reports openobsw's event IDs
+  for mode transitions and `watchdog_expiry`, but it decides when, from its
+  own state machine and watchdog. A stub-mode check of events or the
+  watchdog says nothing about openobsw ([OBC modes](obc-modes.md#stub)).
 - **Renode targets are not tested at the pinned release.** The CI Renode
   job pings the ZynqMP binary from the newest openobsw `main` build; no
   opensvf test runs against STM32H7 under Renode.

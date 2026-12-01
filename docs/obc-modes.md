@@ -45,17 +45,22 @@ ParameterStore inject commands, the ECSS "model responder"
 The stub is not openobsw, and differs from it where a procedure could
 notice:
 
-- **Mode events.** The stub reports a transition to mode *m* as event
-  `0x0010 + m` (SAFE `0x0011`, NOMINAL `0x0012`). openobsw uses `0x0002`,
-  `0x0004` and `0x0005` for the transitions, and `0x0010` is its
-  `watchdog_expiry`.
+- **Events.** Where openobsw defines an event, the stub reports it with
+  openobsw's ID and severity: `0x0002` `safe_mode_entry` (high), `0x0004`
+  `standby_entry` and `0x0005` `nominal_entry` (info), `0x0010`
+  `watchdog_expiry` (high). Its other events are in the simulator-only range
+  `0xF000`-`0xFFFF`: `0xF001` watchdog warning, `0xF003` PAYLOAD entry
+  (PAYLOAD is not an openobsw mode). `checkcons` check 8 compares these IDs
+  with openobsw's `srdb/data/events.yaml`.
 - **Watchdog.** When `dhs.obc.watchdog_kick` is not set, the stub reports
-  event `0x0001` after 30 s and resets to SAFE with event `0x0002`
-  (openobsw's `safe_mode_entry`) after 60 s. The openobsw host sim kicks its
-  own watchdog every tick and never expires.
+  `0xF001` after 30 s and, after 60 s, `watchdog_expiry` followed by
+  `safe_mode_entry`. The openobsw host sim kicks its own watchdog every tick
+  and never expires, so in pipe mode `0x0010` cannot be provoked.
 
-A procedure that checks event IDs or the watchdog therefore verifies the
-stub, not openobsw. Run it in pipe mode for flight software evidence.
+An event ID means the same in stub and pipe mode, but the stub decides when
+to report it. A procedure that checks events or the watchdog in stub mode
+therefore verifies the stub, not openobsw. Run it in pipe mode for flight
+software evidence.
 
 ## Pipe
 

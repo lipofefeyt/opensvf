@@ -8,6 +8,12 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
 - **Fixed:** `svf console -c` and `--script` printed the closing `status`
   twice when the script ended with `status` (#229).
+- **Changed:** the stub OBC reports openobsw's event IDs: mode transitions
+  as `0x0002`, `0x0004`, `0x0005` (before, `0x0010` + mode) and a watchdog
+  reset as `0x0010` `watchdog_expiry` then `0x0002`; its watchdog warning is
+  now `0xF001` and PAYLOAD entry `0xF003`. A stub-mode procedure that checked
+  the old IDs must use the new ones; `checkcons` check 8 now compares the
+  stub's events with openobsw (#225, SVF-DEV-229).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 

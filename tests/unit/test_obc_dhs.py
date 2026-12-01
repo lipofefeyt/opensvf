@@ -202,3 +202,59 @@ def test_obc_memory_fills_faster_in_payload_mode(
     payload_fill = obc.memory_used_pct
 
     assert payload_fill > safe_fill
+
+
+# ── S5 events as openobsw reports them (SVF-DEV-229) ─────────────────────────
+
+def _events(obc: ObcEquipment) -> list[tuple[int, int, int]]:
+    """Drain the TM queue: (subservice, event ID, auxiliary data length) per S5 report."""
+    return [(p.subservice, int.from_bytes(p.app_data[:2], "big"), len(p.app_data) - 2)
+            for p in obc.get_tm_queue() if p.service == 5]
+
+
+@pytest.mark.requirement("SVF-DEV-229")
+@pytest.mark.parametrize("mode, expected", [
+    (MODE_NOMINAL, (1, 0x0005, 0)),     # nominal_entry, INFO
+    (0,            (1, 0x0004, 0)),     # standby_entry, INFO (MODE_STANDBY)
+    (MODE_PAYLOAD, (1, 0xF003, 0)),     # opensvf-only mode, simulator-only ID
+])
+def test_mode_transition_reports_the_openobsw_event(
+    obc: ObcEquipment, mode: int, expected: tuple[int, int, int],
+) -> None:
+    obc.receive("dhs.obc.mode_cmd", float(mode))
+    obc.do_step(t=0.0, dt=1.0)
+    assert expected in _events(obc)
+
+
+@pytest.mark.requirement("SVF-DEV-229")
+def test_safe_entry_is_openobsw_safe_mode_entry_high(obc: ObcEquipment) -> None:
+    obc.receive("dhs.obc.mode_cmd", float(MODE_NOMINAL))
+    obc.do_step(t=0.0, dt=1.0)
+    _events(obc)
+    obc.receive("dhs.obc.mode_cmd", float(MODE_SAFE))
+    obc.do_step(t=1.0, dt=1.0)
+    assert (4, 0x0002, 0) in _events(obc)
+
+
+@pytest.mark.requirement("SVF-DEV-229")
+def test_watchdog_reset_reports_expiry_then_safe_entry(obc: ObcEquipment) -> None:
+    """Not kicked: a simulator-only warning, then openobsw's watchdog_expiry and
+    safe_mode_entry; no event uses an ID openobsw gives another meaning."""
+    obc.receive("dhs.obc.mode_cmd", float(MODE_NOMINAL))
+    obc.do_step(t=0.0, dt=1.0)
+    _events(obc)
+    seen: list[tuple[int, int, int]] = []
+    for i in range(1, 25):
+        obc.do_step(t=float(i), dt=1.0)
+        seen += _events(obc)
+    assert seen == [(2, 0xF001, 0), (4, 0x0010, 0), (4, 0x0002, 0)]
+    assert obc.mode == MODE_SAFE and obc.reset_count == 1
+
+
+@pytest.mark.requirement("SVF-DEV-229")
+def test_watchdog_reset_in_safe_reports_no_second_safe_entry(obc: ObcEquipment) -> None:
+    seen: list[tuple[int, int, int]] = []
+    for i in range(25):
+        obc.do_step(t=float(i), dt=1.0)
+        seen += _events(obc)
+    assert seen == [(2, 0xF001, 0), (4, 0x0010, 0)]

@@ -1142,6 +1142,47 @@ def _adapter_s5_mode_events(emulator_py: Path) -> dict[int, str] | None:
     return None
 
 
+SIM_ONLY_EVENT_MIN = 0xF000
+
+
+def _hex(value: int | None) -> str:
+    return "nothing" if value is None else f"0x{value:04X}"
+
+
+def _stub_events(obc_py: Path) -> tuple[dict[str, int], dict[str, int]] | None:
+    """
+    Read the OBC model's events from obc.py: (``OPENOBSW_EVENTS`` as
+    {openobsw name: ID}, every module-level ``EVENT_* = <int>`` as {constant:
+    ID}). Parsed from the source like ``_adapter_s5_mode_events``. Returns
+    None when ``OPENOBSW_EVENTS`` is missing or not a {str: int} literal.
+    """
+    tree = ast.parse(obc_py.read_text(encoding="utf-8"))
+    shared: dict[str, int] | None = None
+    own: dict[str, int] = {}
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign):
+            target, value = node.target, node.value
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1:
+            target, value = node.targets[0], node.value
+        else:
+            continue
+        if not isinstance(target, ast.Name):
+            continue
+        if target.id == "OPENOBSW_EVENTS":
+            if not isinstance(value, ast.Dict):
+                return None
+            shared = {}
+            for key, val in zip(value.keys, value.values):
+                if not (isinstance(key, ast.Constant) and isinstance(key.value, str)
+                        and isinstance(val, ast.Constant) and isinstance(val.value, int)):
+                    return None
+                shared[key.value] = val.value
+        elif (target.id.startswith("EVENT_") and isinstance(value, ast.Constant)
+              and isinstance(value.value, int)):
+            own[target.id] = value.value
+    return None if shared is None else (shared, own)
+
+
 def _openobsw_events(obsw_root: Path, result: CheckResult) -> dict[str, int] | None:
     """
     Read openobsw's event definitions (srdb/data/events.yaml) as {name: ID}.
@@ -1181,7 +1222,13 @@ def check_s5_mode_events(
     renamed or renumbered mode event is an error. An openobsw event named
     ``*_entry`` or ``*_exit`` that the table does not list is a warning.
 
-    Implements: SVF-DEV-216
+    The OBC model used in stub mode (obc.py) is checked the same way: its
+    ``OPENOBSW_EVENTS`` must give the mode events the IDs of the table above,
+    its own ``EVENT_*`` IDs must be in the simulator-only range 0xF000-0xFFFF,
+    and, with --obsw, every ``OPENOBSW_EVENTS`` name must exist in openobsw
+    with the same ID and no openobsw event may use one of its own IDs.
+
+    Implements: SVF-DEV-216, SVF-DEV-229
     """
     emulator_py = svf_root / "src" / "svf" / "models" / "dhs" / "obc_emulator.py"
     if not emulator_py.exists():
@@ -1223,6 +1270,30 @@ def check_s5_mode_events(
                 f"maps it to {have}, S5_MODE_EVENT_TABLE says {want}."
             )
 
+    obc_py = emulator_py.with_name("obc.py")
+    stub = _stub_events(obc_py) if obc_py.exists() else None
+    if stub is None:
+        result.error(
+            "[S5-MODE] OPENOBSW_EVENTS not found in obc.py as a literal "
+            "{openobsw name: ID} table. The stub's events cannot be checked."
+        )
+    else:
+        shared, own = stub
+        for name, (eid, _) in S5_MODE_EVENT_TABLE.items():
+            if shared.get(name) != eid:
+                result.error(
+                    f"[S5-MODE] obc.py OPENOBSW_EVENTS gives '{name}' "
+                    f"{_hex(shared.get(name))}, the adapter maps 0x{eid:04X}: "
+                    f"stub and pipe mode would report the transition differently."
+                )
+        for const, eid in sorted(own.items()):
+            if eid < SIM_ONLY_EVENT_MIN or eid > 0xFFFF:
+                result.error(
+                    f"[S5-MODE] obc.py {const} = 0x{eid:04X} is outside the "
+                    f"simulator-only range 0xF000-0xFFFF, where it may collide "
+                    f"with an openobsw event."
+                )
+
     if obsw_root is None:
         result.note(
             "[S5-MODE] openobsw side skipped (pass --obsw to compare with "
@@ -1260,8 +1331,27 @@ def check_s5_mode_events(
                 f"adapter takes no mode hint from it."
             )
 
+    if stub is not None:
+        shared, own = stub
+        for name, eid in shared.items():
+            if events.get(name) != eid:
+                result.error(
+                    f"[S5-MODE] obc.py reports '{name}' as 0x{eid:04X}; openobsw "
+                    + (f"defines it as 0x{events[name]:04X}" if name in events
+                       else "does not define it")
+                    + ". Update OPENOBSW_EVENTS in obc.py."
+                )
+        for const, eid in sorted(own.items()):
+            if eid in by_id:
+                result.error(
+                    f"[S5-MODE] obc.py {const} = 0x{eid:04X} is openobsw's "
+                    f"'{by_id[eid]}': a stub-only event must not share its ID."
+                )
+
     result.note(
-        f"[S5-MODE] {len(S5_MODE_EVENT_TABLE)} mode events compared with openobsw"
+        f"[S5-MODE] {len(S5_MODE_EVENT_TABLE)} mode events"
+        + (f" and {len(stub[0])} stub events" if stub is not None else "")
+        + " compared with openobsw"
     )
 
 
