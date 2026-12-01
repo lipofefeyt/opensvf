@@ -94,6 +94,47 @@ def test_bad_commands_raise_console_error(line: str) -> None:
         console.execute(line)
 
 
+class _RecordingConsole:
+    """Stands in for SvfConsole in run_console: records executed lines."""
+    executed: list[str] = []
+
+    def __init__(self, master: object) -> None:
+        _RecordingConsole.executed = []
+
+    def start(self, realtime: bool, duration: float) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
+
+    def out(self, text: str) -> None:
+        pass
+
+    def execute(self, line: str) -> bool:
+        _RecordingConsole.executed.append(line)
+        if line.startswith("frobnicate"):
+            raise ConsoleError("unknown command")
+        return True
+
+
+@pytest.mark.requirement("SVF-DEV-215")
+@pytest.mark.parametrize("script, statuses", [
+    (["ping", "status"], 1),                    # ends in status: shown once (#229)
+    (["ping", "status  # final", ""], 1),       # comments and blank lines after it
+    (["status", "ping"], 2),                    # the closing status still follows
+    (["ping"], 1),
+    (["status", "frobnicate"], 2),              # a failed script ends with status
+])
+def test_script_shows_the_closing_status_once(monkeypatch: pytest.MonkeyPatch,
+                                               script: list[str], statuses: int) -> None:
+    import svf.console as console_module
+    monkeypatch.setattr(console_module, "SvfConsole", _RecordingConsole)
+    console_module.run_console(MagicMock(), commands=script, realtime=False)
+    shown = [line for line in _RecordingConsole.executed
+             if line.split("#", 1)[0].split()[:1] == ["status"]]
+    assert len(shown) == statuses
+
+
 @pytest.mark.requirement("SVF-DEV-215")
 def test_comments_and_blank_lines_are_ignored_and_quit_stops() -> None:
     console, adapter, _, _ = _console()

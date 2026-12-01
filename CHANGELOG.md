@@ -4,6 +4,11 @@
 Changes per release, newest first. Each version links its GitHub release,
 which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
+## Unreleased
+
+- **Fixed:** `svf console -c` and `--script` printed the closing `status`
+  twice when the script ended with `status` (#229).
+
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 
 The documentation release: a versioned site that says only what the code
