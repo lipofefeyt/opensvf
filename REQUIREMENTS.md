@@ -639,6 +639,9 @@ The generated equipment reference shall give, for every model in the spacecraft 
 **SVF-DEV-228** `[DHS]` `IMPLEMENTED`
 The MySat-1 spacecraft files and the integrate-obsw example shall name the equipment whose ports `OBCEmulatorAdapter` and the dynamics model use by fixed names with those IDs: magnetometer `mag`, gyroscope `gyro`, star tracker `str1`, magnetorquer `mtq`, reaction wheels `rw1` to `rw3`. `SpacecraftValidator` shall warn (`OBC_ADAPTER_EQUIPMENT_ID`) when a pipe or socket spacecraft has one of these models but no instance with an accepted ID, saying whether the flight software then gets no sensor data or the actuator no command, and (`DYNAMICS_EQUIPMENT_ID`) when a spacecraft with the dynamics model has magnetometers but none named `mag`; `SpacecraftLoader` shall log the same warnings at load. The L3 suite shall show with `mission_mysat1/spacecraft_hil.yaml` that `obsw_sim` commands nonzero magnetorquer dipoles from the magnetometer it receives. Before this, MySat-1 named them `mag1`, `gyro1` and `mtq1`, so `obsw_sim` got zero, invalid sensor fields and three stub-mode procedures failed.
 
+**SVF-DEV-229** `[DHS]` `IMPLEMENTED`
+The OBC model used in stub mode (`ObcEquipment`, and `ObcStub` which extends it) shall report an S5 event that openobsw also defines with openobsw's ID and severity: mode transitions as 0x0002 `safe_mode_entry` (HIGH), 0x0004 `standby_entry` and 0x0005 `nominal_entry` (INFO), without auxiliary data, and a watchdog reset as 0x0010 `watchdog_expiry` (HIGH) followed, when not already in SAFE, by the SAFE transition. Events openobsw does not define (the watchdog warning, PAYLOAD entry) shall use the simulator-only range 0xF000 to 0xFFFF. `checkcons` check 8 shall check that the model's mode events match the adapter's S5 mode-event table and that its own events are in that range and, given `--obsw`, that each event it reports under an openobsw name has openobsw's ID and that no openobsw event uses one of its own IDs. Before this the model reported mode *m* as 0x0010 + *m* (0x0010 is openobsw's `watchdog_expiry`) and its watchdog as 0x0001 and 0x0002 (openobsw's `boot_complete` and `safe_mode_entry`).
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1211,6 +1214,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-226   | SYS  | IMPLEMENTED |  -  | test_snippets_expand_files_and_sections_with_indentation |
 | SVF-DEV-227   | SYS  | IMPLEMENTED |  -  | test_equipment_page_states_which_ports_follow_the_equipment_id |
 | SVF-DEV-228   | DHS  | IMPLEMENTED |  -  | test_renamed_sensors_and_actuators_warn_in_pipe_mode |
+| SVF-DEV-229   | DHS  | IMPLEMENTED |  -  | test_watchdog_reset_reports_expiry_then_safe_entry |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |
