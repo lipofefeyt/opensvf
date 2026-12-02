@@ -6,6 +6,9 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## Unreleased
 
+- **Added:** TM(1,2) failure code `0x0008` ("busy: TC queue full") in
+  `S1_FAILURE_CODES`, so the console and link health name it. openobsw sends
+  it when its FreeRTOS TC queue is full (openobsw#152).
 - **Fixed:** `svf console -c` and `--script` printed the closing `status`
   twice when the script ended with `status` (#229).
 - **Changed:** the stub OBC reports openobsw's event IDs: mode transitions

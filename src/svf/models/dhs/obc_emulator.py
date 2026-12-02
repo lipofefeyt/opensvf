@@ -59,6 +59,7 @@ S1_FAILURE_CODES: dict[int, str] = {
     0x0005: "bad data",
     0x0006: "memory address",
     0x0007: "not allowed in this mode",
+    0x0008: "busy: TC queue full",
 }
 
 # openobsw S8 function IDs (obsw/pus/s8.h) used for mode commands.

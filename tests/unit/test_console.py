@@ -55,6 +55,14 @@ def test_rejection_is_named_and_tied_to_the_sent_tc() -> None:
     assert line == f"TM(1,2) TC(20,1) #{seq} rejected: 0x0007 not allowed in this mode"
 
 
+@pytest.mark.requirement("SVF-DEV-209")
+def test_queue_full_rejection_is_named() -> None:
+    """openobsw sends 0x0008 when its FreeRTOS TC queue is full (openobsw#152)."""
+    console, _, _, _ = _console()
+    line = console.describe_tm(_tm(1, 2, struct.pack(">IH", 0x1810C063, 0x0008)))
+    assert line == "TM(1,2) TC #99 (sent by the adapter) rejected: 0x0008 busy: TC queue full"
+
+
 @pytest.mark.requirement("SVF-DEV-215")
 def test_tc_not_sent_by_the_console_is_labelled_as_adapter() -> None:
     console, _, _, _ = _console()
