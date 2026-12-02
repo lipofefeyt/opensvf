@@ -344,3 +344,23 @@ class StepEventsJsonSuite:
         recorded = report.results[0].steps[0].events
         assert [(e["t"], e["type"], e["description"]) for e in first] == [
             (e.t, e.event_type.value, e.description) for e in recorded]
+
+
+@pytest.mark.requirement("SVF-DEV-231")
+def test_mysat1_hil_campaign_names_the_pipe_mode_spacecraft() -> None:
+    """The L1 half of #230: the HIL campaign targets spacecraft_hil.yaml, a
+    pipe-mode spacecraft on bin/obsw_sim that validates cleanly. The L3 suite
+    runs it (tests/system/test_mysat1_hil_campaign.py)."""
+    from svf.config.validator import SpacecraftValidator
+
+    mission = Path(__file__).parents[2] / "mission_mysat1"
+    campaign = yaml.safe_load(
+        (mission / "campaigns" / "freertos_hil_campaign.yaml").read_text(encoding="utf-8"))
+    spacecraft = (mission / "campaigns" / campaign["spacecraft"]).resolve()
+    assert spacecraft == (mission / "spacecraft_hil.yaml").resolve()
+
+    cfg = yaml.safe_load(spacecraft.read_text(encoding="utf-8"))
+    assert cfg["obsw"]["type"] == "pipe"
+    binary = (spacecraft.parent / cfg["obsw"]["binary"]).resolve()
+    assert binary == (mission.parent / "bin" / "obsw_sim").resolve()
+    assert SpacecraftValidator.from_file(spacecraft) == []

@@ -69,11 +69,12 @@ ones no procedure covered).
 
 --8<-- "docs/_gen/validation-l4.md"
 
-Every campaign uses the stub `spacecraft.yaml`, so its verdicts are about the
-procedures and models, not flight software ([OBC modes](obc-modes.md)).
-`freertos_hil_campaign.yaml` is meant for flight software: point its
-`spacecraft:` at `../spacecraft_hil.yaml` (in stub mode its procedures are
-INCONCLUSIVE).
+Every campaign but one uses the stub `spacecraft.yaml`, so its verdicts are
+about the procedures and models, not flight software
+([OBC modes](obc-modes.md)). `freertos_hil_campaign.yaml` runs the real
+openobsw `obsw_sim` (`spacecraft_hil.yaml`, pipe mode), and the L3 suite runs
+it as shipped: three procedures PASS with a healthy link, and TC-HIL-004 is
+INCONCLUSIVE because the host sim does not run FreeRTOS.
 
 To validate your own flight software, write `Procedure` subclasses that each
 name a requirement, list them in a campaign YAML and run

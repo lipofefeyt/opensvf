@@ -1,10 +1,10 @@
 campaign: MySat-1 FreeRTOS HIL Integration Validation
 
-# Default: stub OBC  -  procedures produce INCONCLUSIVE.
-# Point spacecraft at spacecraft_hil.yaml to run the real openobsw binary.
+# Runs the real openobsw binary: spacecraft_hil.yaml, pipe mode, bin/obsw_sim
+# (bash scripts/build_obsw_sim.sh). The L3 suite runs this campaign as is.
 # Against the host obsw_sim, TC-HIL-004 stays INCONCLUSIVE: FreeRTOS
 # diagnostics need an STM32H7 target (Renode socket or serial).
-spacecraft: ../spacecraft.yaml
+spacecraft: ../spacecraft_hil.yaml
 
 requirements:
   - MIS-HIL-001

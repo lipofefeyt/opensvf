@@ -83,10 +83,10 @@ class name (`P1_` to `P4_`).
   builds `obsw_sim` from the pinned openobsw release into `bin/`, and
   `spacecraft_hil.yaml` runs it in pipe mode:
     - `svf console mission_mysat1/spacecraft_hil.yaml` drives it by hand;
-    - `freertos_hil_campaign.yaml` runs on it once its `spacecraft:` line
-      points at `../spacecraft_hil.yaml`. Against `obsw_sim` v0.20 three
-      procedures PASS; TC-HIL-004 stays INCONCLUSIVE because the host sim
-      does not run FreeRTOS.
+    - `svf campaign mission_mysat1/campaigns/freertos_hil_campaign.yaml`
+      runs a campaign on it. Against `obsw_sim` v0.20 three procedures PASS;
+      TC-HIL-004 stays INCONCLUSIVE because the host sim does not run
+      FreeRTOS. The L3 suite runs the same campaign.
 
   To bring your own binary, see
   [Integrate your flight software](integrate-obsw.md).
