@@ -34,9 +34,10 @@ source of the list.
   `SpacecraftDynamics.fmu` from the repository, named by `fmu:` in
   `spacecraft.yaml` or by `SVF_DYNAMICS_FMU`
   ([ICD](icd.md#if-2-fmi-20-co-simulation)).
-- **No comparison of the C and Python controllers.** The Python
-  `bdot_controller` closes the loop without flight software; no test checks
-  that it and openobsw's b-dot agree for the same inputs.
+- **Only b-dot is compared with openobsw.** An L3 test checks that the
+  Python `bdot_controller`, given openobsw's high-pass filter time constant,
+  commands the same dipoles as `obsw_sim` for the same magnetometer history.
+  The ADCS PD controller has no Python counterpart to compare.
 
 - **The OBC adapter uses fixed equipment IDs.** It fills the sensor frame
   from `mag`, `gyro` and `str1` and commands `mtq` and `rw1` to `rw3`; the

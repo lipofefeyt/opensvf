@@ -723,6 +723,20 @@ parameters:
       subservice: 1
       parameter_id: 0x20A1
 
+  aocs.ctrl.bdot_hpf_tau:
+    description: B-dot high-pass filter time constant tau, 0 disables it [s] (openobsw bdot_hpf_tau)
+    unit: s
+    dtype: float
+    classification: TC
+    domain: AOCS
+    model_id: bdot
+    valid_range: [0.0, 1000.0]
+    pus:
+      apid: 0x101
+      service: 20
+      subservice: 1
+      parameter_id: 0x20A3
+
   # ── Body dynamics state (rigid body integrator, M49) ──────────────────────
 
   aocs.body.omega_x:

@@ -648,6 +648,9 @@ The dynamics model shall load `SpacecraftDynamics.fmu` from, first match wins: t
 **SVF-DEV-231** `[SYS]` `IMPLEMENTED`
 `mission_mysat1/campaigns/freertos_hil_campaign.yaml` shall run on `mission_mysat1/spacecraft_hil.yaml` (pipe mode, `bin/obsw_sim`), and the L3 suite shall run it unchanged through `CampaignRunner` against `obsw_sim` from the pinned openobsw release, requiring TC-HIL-001 to TC-HIL-003 to PASS with TM parsed and no TM dropped, no desync, no missed TC sync and a healthy link, and TC-HIL-004 to be INCONCLUSIVE (the host sim does not run FreeRTOS). Before this no campaign used `spacecraft_hil.yaml`: the HIL campaign named the stub configuration, where all its procedures are INCONCLUSIVE.
 
+**SVF-DEV-232** `[MOD]` `IMPLEMENTED`
+The Python b-dot controller shall apply openobsw's optional first-order high-pass filter to the finite-difference B-dot, y[k] = a (y[k-1] + x[k] - x[k-1]) with a = tau / (tau + dt), before the gain and saturation; tau shall be the factory argument `hpf_tau` (default 0, no filter, the previous law) and the live value `aocs.ctrl.bdot_hpf_tau` (S20 parameter 0x20A3, openobsw `bdot_hpf_tau`). The L3 suite shall feed the Python controller and `obsw_sim` from the pinned openobsw release, in SAFE with its default gain, saturation and tau, the same magnetometer history (float32, covering a slow and a fast tumble and a glitch that saturates the dipoles) and require the dipoles to agree at every tick within 0.1 % plus 1e-5 Am2, and shall show that the comparison fails without the filter.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1223,6 +1226,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-229   | DHS  | IMPLEMENTED |  -  | test_watchdog_reset_reports_expiry_then_safe_entry |
 | SVF-DEV-230   | MOD  | IMPLEMENTED |  -  | test_spacecraft_fmu_runs_without_a_checkout |
 | SVF-DEV-231   | SYS  | IMPLEMENTED |  -  | test_mysat1_hil_campaign_runs_on_obsw_sim |
+| SVF-DEV-232   | MOD  | IMPLEMENTED |  -  | test_python_bdot_matches_obsw_bdot_tick_by_tick |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |
