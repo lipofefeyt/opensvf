@@ -33,6 +33,7 @@ Spacecraft YAML format:
         hardware_profile: rw_sinclair_rw003
       - id: kde
         model: dynamics
+        fmu: models/SpacecraftDynamics.fmu   # optional, relative to this file
 
     buses:                               # optional
       - id: aocs_bus
@@ -54,7 +55,7 @@ Spacecraft YAML format:
       seed: 42
       realtime: false      # true for RealtimeTickSource
 
-Implements: SVF-DEV-110
+Implements: SVF-DEV-110, SVF-DEV-230
 """
 from __future__ import annotations
 
@@ -186,10 +187,12 @@ class SpacecraftLoader:
             model   = eq_cfg["model"]
             profile = eq_cfg.get("hardware_profile")
             eq_seed = eq_cfg.get("seed")
+            eq_fmu  = eq_cfg.get("fmu")
 
             eq = cls._build_equipment(
                 eq_id, model, profile, eq_seed,
-                sync, store, cmd_store
+                sync, store, cmd_store,
+                fmu=path.parent / eq_fmu if eq_fmu is not None else None,
             )
             equipment_map[eq_id] = eq
             models.append(eq)
@@ -300,6 +303,24 @@ class SpacecraftLoader:
                     f"unknown model '{model}'. "
                     f"Known models: {sorted(_MODEL_REGISTRY.keys())}"
                 )
+            # An FMU path: only for a model that loads one, and it must exist
+            if "fmu" in eq:
+                import importlib
+                import inspect
+                module_name, factory_name = _MODEL_REGISTRY[model]
+                factory = getattr(importlib.import_module(module_name), factory_name)
+                if "fmu_path" not in inspect.signature(factory).parameters:
+                    raise SpacecraftConfigError(
+                        f"equipment '{eq['id']}': 'fmu' is not used by model "
+                        f"'{model}' (only by models that load an FMU, such as "
+                        f"'dynamics')"
+                    )
+                fmu_file = base_dir / str(eq["fmu"])
+                if not fmu_file.is_file():
+                    raise SpacecraftConfigError(
+                        f"equipment '{eq['id']}': FMU not found: {fmu_file} "
+                        f"('fmu' is relative to the spacecraft file)"
+                    )
             # Validate hardware profile exists
             profile = eq.get("hardware_profile")
             if profile is not None:
@@ -425,6 +446,7 @@ class SpacecraftLoader:
         sync:    Any,
         store:   ParameterStore,
         cmd_store: CommandStore,
+        fmu:     Optional[Path] = None,
     ) -> Any:
         if model not in _MODEL_REGISTRY:
             raise SpacecraftConfigError(
@@ -447,6 +469,8 @@ class SpacecraftLoader:
             kwargs["hardware_profile"] = profile
         if "seed" in sig.parameters and seed is not None:
             kwargs["seed"] = seed
+        if fmu is not None:
+            kwargs["fmu_path"] = fmu      # _validate_config: only models that take it
 
         eq = factory(sync, store, cmd_store, **kwargs)
 

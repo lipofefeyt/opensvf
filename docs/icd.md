@@ -156,10 +156,19 @@ The reference plant is `SpacecraftDynamics.fmu` from opensvf-kde. The
 `dynamics` model (`make_kde_equipment()`) drives it: a `NativeEquipment` that
 loads the FMU with FMPy, feeds it the magnetorquer torque and publishes the
 true rates, field and attitude under SRDB names; its ports are on the
-[equipment](equipment.md#dynamics) page. It looks for
-`models/SpacecraftDynamics.fmu` above the installed package, then in the
-working directory, so it runs from a repository checkout. Both FMUs are
-committed in `models/`:
+[equipment](equipment.md#dynamics) page. It loads, first match wins:
+
+1. the `fmu:` path of the dynamics equipment in `spacecraft.yaml`, relative
+   to that file (`fmu_path=` from Python);
+2. the file named by the `SVF_DYNAMICS_FMU` environment variable;
+3. `models/SpacecraftDynamics.fmu` above the installed package (a repository
+   checkout), then in the working directory.
+
+A path given by 1 or 2 is used alone: when it is wrong, loading fails rather
+than taking another FMU. `svf validate` reports an FMU that would not be
+found (`DYNAMICS_FMU_NOT_FOUND`). The PyPI package does not contain the FMU;
+with `pip install opensvf`, copy it from the repository and name it with 1
+or 2. Both FMUs are committed in `models/`:
 
 | File | Used by |
 |---|---|

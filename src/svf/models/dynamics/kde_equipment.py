@@ -11,12 +11,13 @@ Port mapping:
        aocs.mag.true_x/y/z    → MAG truth input (T)
        aocs.attitude.quaternion_w/x/y/z → ParameterStore
 
-Implements: KDE-001, KDE-002, KDE-003, KDE-004, SVF-DEV-061
+Implements: KDE-001, KDE-002, KDE-003, KDE-004, SVF-DEV-061, SVF-DEV-230
 """
 
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Optional
 
 from svf.core.abstractions import SyncProtocol
@@ -33,6 +34,7 @@ def make_kde_equipment(
     store: ParameterStore,
     command_store: Optional[CommandStore] = None,
     initial_omega: Optional[list[float]] = None,
+    fmu_path: Optional[str | Path] = None,
 ) -> NativeEquipment:
     """
     Create a KDE NativeEquipment wrapping the SpacecraftDynamics FMU.
@@ -44,9 +46,14 @@ def make_kde_equipment(
         aocs.truth.rate_x/y/z            -  true angular rates (rad/s)
         aocs.mag.true_x/y/z              -  true magnetic field (T)
         aocs.attitude.quaternion_w/x/y/z  -  true attitude quaternion
-    """
-    from svf.models.dynamics.fmu.DynamicsFmu import DynamicsFmu
 
+    ``fmu_path`` names the FMU; without it the FMU is searched for as
+    ``find_dynamics_fmu()`` describes. The search runs here, so a missing FMU
+    fails when the spacecraft is built, not at the first tick.
+    """
+    from svf.models.dynamics.fmu.DynamicsFmu import DynamicsFmu, find_dynamics_fmu
+
+    fmu_file = find_dynamics_fmu(fmu_path)
     dynamics: Optional[DynamicsFmu] = None
     sim_time: list[float] = [0.0]
 
@@ -123,7 +130,7 @@ def make_kde_equipment(
 
     def _initialise(start_time: float = 0.0) -> None:
         nonlocal dynamics
-        dynamics = DynamicsFmu(initial_omega=initial_omega)
+        dynamics = DynamicsFmu(initial_omega=initial_omega, fmu_path=fmu_file)
         sim_time[0] = start_time
         logger.info("[kde] SpacecraftDynamics FMU initialised")
         original_initialise(start_time)

@@ -29,10 +29,11 @@ source of the list.
   `dynamics` model takes the magnetorquer torque only. A closed loop in
   NOMINAL shows that the ADCS PD controller runs and commands the wheels,
   not that it points the spacecraft.
-- **The dynamics model needs a repository checkout.** It loads
-  `models/SpacecraftDynamics.fmu` from above the installed package or from
-  the working directory; the PyPI package contains neither the FMUs nor the
-  MySat-1 mission files.
+- **The PyPI package does not contain the FMUs or the MySat-1 mission
+  files.** With `pip install opensvf`, the dynamics model needs
+  `SpacecraftDynamics.fmu` from the repository, named by `fmu:` in
+  `spacecraft.yaml` or by `SVF_DYNAMICS_FMU`
+  ([ICD](icd.md#if-2-fmi-20-co-simulation)).
 - **No comparison of the C and Python controllers.** The Python
   `bdot_controller` closes the loop without flight software; no test checks
   that it and openobsw's b-dot agree for the same inputs.
