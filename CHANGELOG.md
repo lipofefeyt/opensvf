@@ -21,6 +21,10 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 - **Changed:** `freertos_hil_campaign.yaml` runs on `spacecraft_hil.yaml`
   (pipe mode, `bin/obsw_sim`) instead of the stub, and the L3 suite runs it
   (#230, SVF-DEV-231).
+- **Added:** the Python b-dot controller has openobsw's B-dot high-pass
+  filter (`hpf_tau`, `aocs.ctrl.bdot_hpf_tau`; off by default), and an L3
+  test checks it commands the same dipoles as `obsw_sim`, tick by tick
+  (#226, SVF-DEV-232).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 
