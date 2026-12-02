@@ -18,6 +18,9 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   `spacecraft.yaml` (relative to that file) or `SVF_DYNAMICS_FMU`, so it runs
   from `pip install opensvf`; `svf validate` reports a missing FMU
   (#228, SVF-DEV-230).
+- **Changed:** `freertos_hil_campaign.yaml` runs on `spacecraft_hil.yaml`
+  (pipe mode, `bin/obsw_sim`) instead of the stub, and the L3 suite runs it
+  (#230, SVF-DEV-231).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 

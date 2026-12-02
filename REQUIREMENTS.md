@@ -645,6 +645,9 @@ The OBC model used in stub mode (`ObcEquipment`, and `ObcStub` which extends it)
 **SVF-DEV-230** `[MOD]` `IMPLEMENTED`
 The dynamics model shall load `SpacecraftDynamics.fmu` from, first match wins: the `fmu` key of its equipment entry in `spacecraft.yaml`, relative to that file (`fmu_path` of `make_kde_equipment` from Python); the file named by the `SVF_DYNAMICS_FMU` environment variable; `models/SpacecraftDynamics.fmu` in a directory above the installed package, then in the working directory. A path given by the key or the variable shall be used alone, without falling back to another FMU. The FMU shall be found when the spacecraft is built, not at the first tick, and a missing FMU shall raise an error that names what was searched and how to give the path. `SpacecraftLoader` shall reject an `fmu` key that names no file or is set on a model that loads no FMU, and `SpacecraftValidator` shall report a dynamics equipment whose FMU would not be found as an error (`DYNAMICS_FMU_NOT_FOUND`). Before this the FMU was only found in a repository checkout or its working directory, so a spacecraft with the dynamics model could not run from `pip install opensvf`.
 
+**SVF-DEV-231** `[SYS]` `IMPLEMENTED`
+`mission_mysat1/campaigns/freertos_hil_campaign.yaml` shall run on `mission_mysat1/spacecraft_hil.yaml` (pipe mode, `bin/obsw_sim`), and the L3 suite shall run it unchanged through `CampaignRunner` against `obsw_sim` from the pinned openobsw release, requiring TC-HIL-001 to TC-HIL-003 to PASS with TM parsed and no TM dropped, no desync, no missed TC sync and a healthy link, and TC-HIL-004 to be INCONCLUSIVE (the host sim does not run FreeRTOS). Before this no campaign used `spacecraft_hil.yaml`: the HIL campaign named the stub configuration, where all its procedures are INCONCLUSIVE.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1219,6 +1222,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-228   | DHS  | IMPLEMENTED |  -  | test_renamed_sensors_and_actuators_warn_in_pipe_mode |
 | SVF-DEV-229   | DHS  | IMPLEMENTED |  -  | test_watchdog_reset_reports_expiry_then_safe_entry |
 | SVF-DEV-230   | MOD  | IMPLEMENTED |  -  | test_spacecraft_fmu_runs_without_a_checkout |
+| SVF-DEV-231   | SYS  | IMPLEMENTED |  -  | test_mysat1_hil_campaign_runs_on_obsw_sim |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |
