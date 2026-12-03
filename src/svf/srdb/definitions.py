@@ -139,11 +139,16 @@ class PusMapping:
         service:       PUS service type (e.g. 3 = Housekeeping)
         subservice:    PUS subservice type (e.g. 25 = HK parameter report)
         parameter_id:  Parameter ID within the service (mission-specific)
+        obsw:          The openobsw parameter (srdb/data/parameters.yaml)
+                       this one is, when it is one: it then has openobsw's
+                       ID. A parameter without it must not use an ID
+                       openobsw defines (checkcons check 11, SVF-DEV-233).
     """
     apid: int
     service: int
     subservice: int
     parameter_id: int
+    obsw: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not (0 <= self.apid <= 0x7FF):

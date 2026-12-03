@@ -1623,6 +1623,115 @@ def check_compatibility_pin(
                 f"checks 3, 8 and 9 compared against that checkout.")
 
 
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Check 11: SRDB PUS parameter IDs against openobsw
+# Implements: SVF-DEV-233
+# ──────────────────────────────────────────────────────────────────────────────
+
+def _srdb_pus_ids(svf_root: Path, result: CheckResult) -> dict[str, tuple[int, str | None]] | None:
+    """{SRDB name: (PUS parameter ID, openobsw name or None)} from srdb/baseline."""
+    import sys as _sys
+
+    svf_src = svf_root / "src"
+    if str(svf_src) not in _sys.path:
+        _sys.path.insert(0, str(svf_src))
+    srdb_dir = svf_root / "srdb" / "baseline"
+    try:
+        from svf.srdb.loader import SrdbLoader
+        loader = SrdbLoader()
+        for f in sorted(srdb_dir.glob("*.yaml")):
+            loader.load_baseline(f)
+        srdb = loader.build()
+    except Exception as e:
+        result.error(f"[PUS-ID] could not load the SRDB from {srdb_dir}: {e}")
+        return None
+    return {name: (d.pus.parameter_id, d.pus.obsw)
+            for name, d in srdb._parameters.items() if d.pus is not None}
+
+
+def check_pus_parameter_ids(
+    svf_root: Path,
+    obsw_root: Path | None,
+    result: CheckResult,
+) -> None:
+    """
+    Verify the PUS parameter IDs in the SRDB baseline against openobsw.
+
+    Python side (always): no two SRDB parameters share a parameter ID.
+
+    openobsw side (with --obsw): a parameter that names its openobsw
+    counterpart (``pus.obsw``) has that parameter's ID in openobsw's
+    srdb/data/parameters.yaml; any other parameter uses an ID openobsw does not
+    define. A TC(20,1) built from the SRDB would otherwise set a different
+    flight software parameter: before SVF-DEV-233 the b-dot dipole limit was
+    0x20A1, openobsw's adcs_kp.
+
+    Implements: SVF-DEV-233
+    """
+    ids = _srdb_pus_ids(svf_root, result)
+    if ids is None:
+        return
+
+    by_id: dict[int, list[str]] = {}
+    for name, (pid, _) in ids.items():
+        by_id.setdefault(pid, []).append(name)
+    for pid, names in sorted(by_id.items()):
+        if len(names) > 1:
+            result.error(
+                f"[PUS-ID] parameter ID 0x{pid:04X} is used by {', '.join(sorted(names))}"
+            )
+
+    if obsw_root is None:
+        result.note(
+            "[PUS-ID] openobsw side skipped (pass --obsw to compare with "
+            "srdb/data/parameters.yaml)"
+        )
+        return
+
+    loaded = _openobsw_srdb_yaml(obsw_root, "parameters.yaml", "PUS-ID", result)
+    if loaded is None:
+        return
+    raw, source = loaded
+    try:
+        obsw = {str(p["name"]): int(p["id"]) for p in raw["parameters"]}
+    except Exception as e:
+        result.warn(
+            f"[PUS-ID] could not read parameter definitions from {source}: {e}  -  "
+            f"skipping the openobsw side"
+        )
+        return
+    obsw_by_id = {pid: name for name, pid in obsw.items()}
+
+    for name, (pid, obsw_name) in sorted(ids.items()):
+        if obsw_name is not None:
+            if obsw_name not in obsw:
+                result.error(
+                    f"[PUS-ID] {name} names openobsw parameter '{obsw_name}', "
+                    f"which openobsw does not define"
+                    + (f"; 0x{pid:04X} is '{obsw_by_id[pid]}'" if pid in obsw_by_id else "")
+                    + "."
+                )
+            elif obsw[obsw_name] != pid:
+                result.error(
+                    f"[PUS-ID] {name} is openobsw's '{obsw_name}', which is "
+                    f"0x{obsw[obsw_name]:04X}, but the SRDB gives it 0x{pid:04X}."
+                )
+        elif pid in obsw_by_id:
+            result.error(
+                f"[PUS-ID] {name} uses 0x{pid:04X}, openobsw's "
+                f"'{obsw_by_id[pid]}': a TC(20,1) for it would set that parameter "
+                f"in the flight software. Give it a free ID, or 'obsw: "
+                f"{obsw_by_id[pid]}' if it is that parameter."
+            )
+
+    named = sum(1 for _, o in ids.values() if o is not None)
+    result.note(
+        f"[PUS-ID] {len(ids)} SRDB parameter IDs compared with {len(obsw)} openobsw "
+        f"parameters ({named} named as openobsw parameters)"
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="SRDB cross-repository consistency checker for opensvf"
@@ -1662,45 +1771,48 @@ def main() -> int:
         print(f"openobsw {obsw_label}: {Path(args.obsw).resolve()}")
     print()
 
-    print("  [1/10] Struct sizes...")
+    print("  [1/11] Struct sizes...")
     check_struct_sizes(result)
 
-    print("  [2/10] Python-side wire protocol mapping vs. obc_emulator.py...")
+    print("  [2/11] Python-side wire protocol mapping vs. obc_emulator.py...")
     check_wire_protocol_python_side(svf_root, result)
 
     if args.obsw:
-        print("  [3/10] C struct field names vs. mapping table...")
+        print("  [3/11] C struct field names vs. mapping table...")
         check_wire_protocol_c_side(Path(args.obsw).resolve(), result)
     else:
-        print("  [3/10] C struct check skipped (pass --obsw <repo-or-txt> to enable)")
+        print("  [3/11] C struct check skipped (pass --obsw <repo-or-txt> to enable)")
         result.note(
             "[WIRE/C] Skipped. In single-workspace environments (Firebase IDX, "
             "Codespaces) pass a gitingest snapshot: "
             "--obsw path/to/lipofefeyt-openobsw-*.txt"
         )
 
-    print("  [4/10] Sensor producer/consumer symmetry...")
+    print("  [4/11] Sensor producer/consumer symmetry...")
     check_sensor_producer_consumer_symmetry(svf_root, result)
 
-    print("  [5/10] Requirement orphan detection...")
+    print("  [5/11] Requirement orphan detection...")
     check_requirement_orphans(svf_root, result)
 
-    print("  [6/10] Hardware profile symmetry...")
+    print("  [6/11] Hardware profile symmetry...")
     check_hardware_profile_symmetry(svf_root, result)
 
-    print("  [7/10] SRDB namespace linting...")
+    print("  [7/11] SRDB namespace linting...")
     check_srdb_namespace(svf_root, result)
 
     obsw_root = Path(args.obsw).resolve() if args.obsw else None
 
-    print("  [8/10] S5 mode-event mapping...")
+    print("  [8/11] S5 mode-event mapping...")
     check_s5_mode_events(svf_root, obsw_root, result)
 
-    print("  [9/10] Housekeeping set layouts...")
+    print("  [9/11] Housekeeping set layouts...")
     check_hk_set_layouts(svf_root, obsw_root, result)
 
-    print("  [10/10] Compatibility pin and docs...")
+    print("  [10/11] Compatibility pin and docs...")
     check_compatibility_pin(svf_root, obsw_root, result)
+
+    print("  [11/11] SRDB PUS parameter IDs...")
+    check_pus_parameter_ids(svf_root, obsw_root, result)
 
     print()
     result.print_report(verbose=args.verbose)

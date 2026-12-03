@@ -154,7 +154,8 @@ the outputs into its OUT ports. The FMU must not advance time on its own.
 
 The reference plant is `SpacecraftDynamics.fmu` from opensvf-kde. The
 `dynamics` model (`make_kde_equipment()`) drives it: a `NativeEquipment` that
-loads the FMU with FMPy, feeds it the magnetorquer torque and publishes the
+loads the FMU with FMPy, feeds it the magnetorquer torque minus the torque
+the reaction wheels `rw1`, `rw2`, `rw3` (body x, y, z) took, and publishes the
 true rates, field and attitude under SRDB names; its ports are on the
 [equipment](equipment.md#dynamics) page. It loads, first match wins:
 
@@ -210,6 +211,25 @@ optional PUS mapping.
 The parameters, events and telecommands of the flight software are defined
 by openobsw's SRDB (links above). opensvf keeps the subset it decodes, the
 housekeeping set layouts, in `src/svf/data/srdb/hk_sets.yaml`.
+
+The PUS mapping's `parameter_id` is the ID a TC(20,1) or TC(20,3) carries.
+A parameter that is an openobsw parameter names it, and has its ID:
+
+```yaml
+aocs.ctrl.bdot_max_dipole:
+  # ...
+  pus:
+    apid: 0x101
+    service: 20
+    subservice: 1
+    parameter_id: 0x3020
+    obsw: mtq_max_dipole      # openobsw srdb/data/parameters.yaml
+```
+
+Any other parameter, such as a simulator input, must use an ID openobsw does
+not define, or a TC built from the SRDB would set a different flight
+software parameter. `checkcons` check 11 enforces both against openobsw's
+`parameters.yaml`.
 
 `checkcons` checks that the two sides agree; given `--obsw` it also reads
 the openobsw sources. Its checks:

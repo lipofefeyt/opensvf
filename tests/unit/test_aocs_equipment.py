@@ -267,6 +267,37 @@ class MagnetorquerBehaviorTests:
 
 class ReactionWheelBehaviorTests:
 
+    @pytest.mark.requirement("SVF-DEV-234")
+    def test_rw_momentum_and_torque_taken_follow_the_speed(self) -> None:
+        """momentum = J w; torque = change of momentum / dt, so friction and
+        the speed limit are included (the body gets the opposite)."""
+        import math
+        store, cmd = _stores()
+        rw = make_reaction_wheel(_sync(), store, cmd, equipment_id="rw")
+        rw.initialise()
+        j, dt = 0.001, 0.1                        # default inertia (kg m2)
+        rad = 2.0 * math.pi / 60.0
+        prev = 0.0
+        for i in range(30):
+            rw.receive("aocs.rw.torque_cmd", 2.0e-3 if i < 20 else 0.0)
+            rw.do_step(t=i * dt, dt=dt)
+            speed = rw.read_port("aocs.rw.speed")
+            assert rw.read_port("aocs.rw.momentum") == pytest.approx(j * speed * rad)
+            assert rw.read_port("aocs.rw.torque") == pytest.approx(j * (speed - prev) * rad / dt)
+            prev = speed
+        assert rw.read_port("aocs.rw.torque") < 0.0     # coasting: friction slows it
+
+    @pytest.mark.requirement("SVF-DEV-234")
+    def test_rw_at_its_speed_limit_takes_no_torque(self) -> None:
+        store, cmd = _stores()
+        rw = make_reaction_wheel(_sync(), store, cmd, equipment_id="rw")
+        rw.initialise()
+        for i in range(700):
+            rw.receive("aocs.rw.torque_cmd", 100.0)
+            rw.do_step(t=i * 0.1, dt=0.1)
+        assert rw.read_port("aocs.rw.speed") == pytest.approx(6000.0)
+        assert rw.read_port("aocs.rw.torque") == pytest.approx(0.0)
+
     @pytest.mark.requirement("SVF-DEV-143")
     def test_rw_speed_integration(self) -> None:
         """RW speed increases from zero when torque is applied."""
@@ -434,6 +465,48 @@ class BdotControllerBehaviorTests:
         dipole_x = bdot.read_port("aocs.mtq.dipole_x")
         assert dipole_x < 0.0, "dipole should oppose positive B-dot"
         assert bdot.read_port("aocs.bdot.active") == pytest.approx(1.0)
+
+    @pytest.mark.requirement("SVF-DEV-232")
+    @pytest.mark.parametrize("tau", [0.0, 15.0])
+    def test_bdot_high_pass_filter_follows_openobsw_recurrence(self, tau: float) -> None:
+        """y[k] = a*(y[k-1] + x[k] - x[k-1]), a = tau/(tau+dt), as openobsw's
+        bdot.c; tau = 0 leaves the raw finite difference (the old law)."""
+        store, cmd = _stores()
+        bdot = make_bdot_controller(_sync(), store, cmd, hpf_tau=tau)
+        bdot.initialise()
+        bdot.receive("aocs.bdot.enable", 1.0)
+        fields = [30e-6, 31e-6, 33e-6, 33e-6, 32e-6]
+        dt, k = 0.1, 1.0e4
+        alpha = tau / (tau + dt)
+        y = x_prev = 0.0
+        for i, b in enumerate(fields):
+            bdot.receive("aocs.mag.field_x", b)
+            bdot.do_step(t=i * dt, dt=dt)
+            if i == 0:
+                expected = 0.0                         # first sample: no derivative
+            else:
+                x = (b - fields[i - 1]) / dt
+                if tau > 0.0:
+                    y = alpha * (y + x - x_prev)
+                    x_prev = x
+                expected = -k * (y if tau > 0.0 else x)
+            assert bdot.read_port("aocs.mtq.dipole_x") == pytest.approx(expected, rel=1e-9, abs=1e-12)
+
+    @pytest.mark.requirement("SVF-DEV-232")
+    def test_bdot_hpf_tau_is_live_from_the_store(self) -> None:
+        """aocs.ctrl.bdot_hpf_tau, like the gain, can be changed while running."""
+        store, cmd = _stores()
+        bdot = make_bdot_controller(_sync(), store, cmd)
+        assert store.read("aocs.ctrl.bdot_hpf_tau").value == 0.0  # type: ignore[union-attr]
+        store.write("aocs.ctrl.bdot_hpf_tau", 15.0, t=0.0, model_id="test")
+        bdot.initialise()
+        bdot.receive("aocs.bdot.enable", 1.0)
+        bdot.receive("aocs.mag.field_x", 30e-6)
+        bdot.do_step(t=0.0, dt=0.1)
+        bdot.receive("aocs.mag.field_x", 31e-6)
+        bdot.do_step(t=0.1, dt=0.1)
+        raw = -1.0e4 * (1e-6 / 0.1)
+        assert bdot.read_port("aocs.mtq.dipole_x") == pytest.approx(raw * 15.0 / 15.1)
 
     @pytest.mark.requirement("SVF-DEV-145")
     def test_bdot_disabled_outputs_zero(self) -> None:

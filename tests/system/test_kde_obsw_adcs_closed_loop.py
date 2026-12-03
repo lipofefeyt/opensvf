@@ -5,7 +5,7 @@ Tests the full attitude control loop:
   KDE (C++ physics) → sensors → obsw_sim → actuator frames → SVF
 
 SAFE mode:   b-dot → MTQ dipoles → torque = m×B → KDE (full loop)
-NOMINAL mode: ADCS PD → RW torques injected (KDE RW port TBD in M14)
+NOMINAL mode: ADCS PD → RW torque commands (no wheel models in this loop)
 
 Requires: obsw_sim binary + SpacecraftDynamics.fmu
 

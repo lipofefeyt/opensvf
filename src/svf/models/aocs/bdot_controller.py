@@ -8,10 +8,16 @@ rotation. It is the standard safe mode detumbling algorithm for
 small spacecraft.
 
 Control law:
-    m_cmd = -k_bdot * B_dot
+    m_cmd = sat(-k_bdot * HPF(B_dot), max_dipole)
 where:
     B_dot  = (B_measured - B_prev) / dt   (finite difference)
     k_bdot = gain (Am²·s/T)
+    HPF    = optional first-order high-pass filter, as openobsw's bdot.c:
+             y[k] = a * (y[k-1] + x[k] - x[k-1]), a = tau / (tau + dt);
+             tau = 0 disables it (openobsw's obsw_sim default is 15 s)
+
+An L3 test feeds this controller and openobsw's obsw_sim the same field
+history and compares the dipoles tick by tick (SVF-DEV-232).
 
 This is NOT the flight algorithm  -  that lives in the OBSW.
 This is a reference implementation for:
@@ -20,7 +26,7 @@ This is a reference implementation for:
   3. Regression testing when OBSW b-dot is updated
 
 Reference: Bdot law  -  Stickler & Alfriend (1976)
-Implements: SVF-DEV-038
+Implements: SVF-DEV-038, SVF-DEV-232
 """
 
 from __future__ import annotations
@@ -38,6 +44,7 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_GAIN      = 1e4   # Am²·s/T
 _DEFAULT_MAX_DIPOLE = 10.0  # Am²
+_DEFAULT_HPF_TAU    = 0.0   # s; 0 = no filter
 
 
 def make_bdot_controller(
@@ -49,6 +56,7 @@ def make_bdot_controller(
     max_dipole: float = _DEFAULT_MAX_DIPOLE,
     mag_id: str = "mag",
     mtq_id: str = "mtq",
+    hpf_tau: float = _DEFAULT_HPF_TAU,
 ) -> NativeEquipment:
     """
     Create a B-dot detumbling controller NativeEquipment.
@@ -61,6 +69,8 @@ def make_bdot_controller(
                       (aocs.<id>.enable, aocs.<id>.bdot_*, aocs.<id>.active).
         gain:         B-dot gain k in m_cmd = -k * B_dot (Am²·s/T).
         max_dipole:   Dipole saturation limit (Am²).
+        hpf_tau:      High-pass filter time constant on B-dot (s); 0 disables
+                      it. Live value: aocs.ctrl.bdot_hpf_tau.
         mag_id:       equipment_id of the magnetometer to read from.
                       Reads aocs.<mag_id>.field_x/y/z.
         mtq_id:       equipment_id of the magnetorquer to command.
@@ -84,12 +94,16 @@ def make_bdot_controller(
         store.write("aocs.ctrl.bdot_gain", gain, t=0.0, model_id=equipment_id)
     if store.read("aocs.ctrl.bdot_max_dipole") is None:
         store.write("aocs.ctrl.bdot_max_dipole", max_dipole, t=0.0, model_id=equipment_id)
+    if store.read("aocs.ctrl.bdot_hpf_tau") is None:
+        store.write("aocs.ctrl.bdot_hpf_tau", hpf_tau, t=0.0, model_id=equipment_id)
 
     state: dict[str, Any] = {
         "b_prev_x":    0.0,
         "b_prev_y":    0.0,
         "b_prev_z":    0.0,
         "initialised": False,
+        "raw_prev":    [0.0, 0.0, 0.0],   # HPF: previous raw B-dot
+        "filt":        [0.0, 0.0, 0.0],   # HPF: previous filtered B-dot
     }
 
     def _bdot_step(eq: NativeEquipment, t: float, dt: float) -> None:
@@ -115,6 +129,8 @@ def make_bdot_controller(
             state["b_prev_y"]    = by
             state["b_prev_z"]    = bz
             state["initialised"] = True
+            state["raw_prev"]    = [0.0, 0.0, 0.0]
+            state["filt"]        = [0.0, 0.0, 0.0]
             eq.write_port(f"{_mtq_pfx}.dipole_x", 0.0)
             eq.write_port(f"{_mtq_pfx}.dipole_y", 0.0)
             eq.write_port(f"{_mtq_pfx}.dipole_z", 0.0)
@@ -137,9 +153,20 @@ def make_bdot_controller(
         _dip_e = store.read("aocs.ctrl.bdot_max_dipole")
         _max_dip = _dip_e.value if _dip_e is not None else max_dipole
 
-        mx = max(-_max_dip, min(_max_dip, -_gain * bdot_x))
-        my = max(-_max_dip, min(_max_dip, -_gain * bdot_y))
-        mz = max(-_max_dip, min(_max_dip, -_gain * bdot_z))
+        _tau_e = store.read("aocs.ctrl.bdot_hpf_tau")
+        _tau = _tau_e.value if _tau_e is not None else hpf_tau
+
+        eff = [bdot_x, bdot_y, bdot_z]
+        if _tau > 0.0 and dt > 0:
+            alpha = _tau / (_tau + dt)
+            for i, raw in enumerate((bdot_x, bdot_y, bdot_z)):
+                state["filt"][i] = alpha * (state["filt"][i] + raw - state["raw_prev"][i])
+                state["raw_prev"][i] = raw
+                eff[i] = state["filt"][i]
+
+        mx = max(-_max_dip, min(_max_dip, -_gain * eff[0]))
+        my = max(-_max_dip, min(_max_dip, -_gain * eff[1]))
+        mz = max(-_max_dip, min(_max_dip, -_gain * eff[2]))
 
         eq.write_port(f"{_mtq_pfx}.dipole_x", mx)
         eq.write_port(f"{_mtq_pfx}.dipole_y", my)
