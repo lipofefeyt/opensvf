@@ -6,6 +6,10 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## Unreleased
 
+- **Fixed:** the warning for a TC burst over the openobsw FreeRTOS queue
+  depth said the OBSW may drop the extra TCs. Since openobsw#152, the OBSW
+  rejects each extra TC with TM(1,2) `0x0008`, and the warning, its comments
+  and SVF-DEV-176 now say that.
 - **Added:** TM(1,2) failure code `0x0008` ("busy: TC queue full") in
   `S1_FAILURE_CODES`, so the console and link health name it. openobsw sends
   it when its FreeRTOS TC queue is full (openobsw#152).
