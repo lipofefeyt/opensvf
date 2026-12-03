@@ -12,7 +12,8 @@ Checks performed:
   - OBT parameter init file: existence and parse validity
   - Equipment IDs the OBC adapter and the dynamics model read and write
     (SVF-DEV-228): a warning when no instance of a sensor or actuator model
-    has the ID whose ports they use
+    has the ID whose ports they use, or (SVF-DEV-234) when a reaction wheel
+    next to the dynamics model is not rw1, rw2 or rw3
   - The dynamics FMU (SVF-DEV-230): an error when the FMU a dynamics
     equipment would load is not found ('fmu:', SVF_DYNAMICS_FMU, or
     models/ of a repository checkout)
@@ -25,7 +26,7 @@ Usage:
     # Or raise on any error:
     SpacecraftValidator.validate_or_raise("spacecraft.yaml")
 
-Implements: SVF-DEV-152, SVF-DEV-153, SVF-DEV-228, SVF-DEV-230
+Implements: SVF-DEV-152, SVF-DEV-153, SVF-DEV-228, SVF-DEV-230, SVF-DEV-234
 """
 from __future__ import annotations
 
@@ -168,6 +169,19 @@ class SpacecraftValidator:
                          + ", ".join(f"'{i}'" for i in mags)
                          + " reads its own ID's ports, so it gets no truth "
                            "input. Name the magnetometer 'mag'."),
+            ))
+
+        wheels = by_model.get("reaction_wheel", [])
+        axes = {"rw1": "x", "rw2": "y", "rw3": "z"}
+        stray = [w for w in wheels if w not in axes]
+        if "dynamics" in by_model and stray:
+            issues.append(ValidationIssue(
+                severity="warning",
+                code="DYNAMICS_EQUIPMENT_ID",
+                message=("the dynamics model takes the torque of reaction wheels "
+                         "rw1, rw2 and rw3 (body x, y, z); reaction wheel "
+                         + ", ".join(f"'{w}'" for w in stray)
+                         + " is not one, so its torque does not reach the body."),
             ))
 
     def _check_dynamics_fmu(

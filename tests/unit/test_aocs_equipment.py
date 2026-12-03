@@ -267,6 +267,37 @@ class MagnetorquerBehaviorTests:
 
 class ReactionWheelBehaviorTests:
 
+    @pytest.mark.requirement("SVF-DEV-234")
+    def test_rw_momentum_and_torque_taken_follow_the_speed(self) -> None:
+        """momentum = J w; torque = change of momentum / dt, so friction and
+        the speed limit are included (the body gets the opposite)."""
+        import math
+        store, cmd = _stores()
+        rw = make_reaction_wheel(_sync(), store, cmd, equipment_id="rw")
+        rw.initialise()
+        j, dt = 0.001, 0.1                        # default inertia (kg m2)
+        rad = 2.0 * math.pi / 60.0
+        prev = 0.0
+        for i in range(30):
+            rw.receive("aocs.rw.torque_cmd", 2.0e-3 if i < 20 else 0.0)
+            rw.do_step(t=i * dt, dt=dt)
+            speed = rw.read_port("aocs.rw.speed")
+            assert rw.read_port("aocs.rw.momentum") == pytest.approx(j * speed * rad)
+            assert rw.read_port("aocs.rw.torque") == pytest.approx(j * (speed - prev) * rad / dt)
+            prev = speed
+        assert rw.read_port("aocs.rw.torque") < 0.0     # coasting: friction slows it
+
+    @pytest.mark.requirement("SVF-DEV-234")
+    def test_rw_at_its_speed_limit_takes_no_torque(self) -> None:
+        store, cmd = _stores()
+        rw = make_reaction_wheel(_sync(), store, cmd, equipment_id="rw")
+        rw.initialise()
+        for i in range(700):
+            rw.receive("aocs.rw.torque_cmd", 100.0)
+            rw.do_step(t=i * 0.1, dt=0.1)
+        assert rw.read_port("aocs.rw.speed") == pytest.approx(6000.0)
+        assert rw.read_port("aocs.rw.torque") == pytest.approx(0.0)
+
     @pytest.mark.requirement("SVF-DEV-143")
     def test_rw_speed_integration(self) -> None:
         """RW speed increases from zero when torque is applied."""

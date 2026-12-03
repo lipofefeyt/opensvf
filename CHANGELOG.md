@@ -32,6 +32,11 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   `ttc.sbt.*` to 0x3040-0x3047. SRDB parameters that are openobsw parameters
   name them (`obsw:`), and `checkcons` check 11 compares the IDs with
   openobsw (#237, SVF-DEV-233).
+- **Added:** reaction wheel torque reaches the body. The wheel model outputs
+  its momentum and the torque it took; the dynamics model applies the
+  opposite torque for wheels `rw1`, `rw2`, `rw3` (body x, y, z). The
+  gyroscopic term of the wheel momentum is not applied yet (#227,
+  SVF-DEV-234).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 

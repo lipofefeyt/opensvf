@@ -7,11 +7,28 @@ with SRDB-canonical port names.
 
 Port mapping:
   IN:  aocs.mtq.torque_x/y/z  ← MTQ generated torques (Nm)
+       aocs.rw1/rw2/rw3.torque ← torque the reaction wheels on the body
+                              x, y, z axes took (Nm)
   OUT: aocs.truth.rate_x/y/z  → GYRO/CSS truth input (rad/s)
        aocs.mag.true_x/y/z    → MAG truth input (T)
        aocs.attitude.quaternion_w/x/y/z → ParameterStore
 
-Implements: KDE-001, KDE-002, KDE-003, KDE-004, SVF-DEV-061, SVF-DEV-230
+The FMU integrates I dw/dt = tau - w x (I w) for a body torque tau and has
+no wheel state, so the wheels are coupled here: each tick the FMU gets
+
+    tau = tau_mtq - tau_rw
+
+where tau_rw is the torque the wheels took (their change of momentum), so
+the body gets the opposite and momentum is exchanged exactly along each
+axis. The gyroscopic term -w x h_rw of the wheel momentum is not applied:
+added from outside the FMU with the previous tick's rate it is an explicit
+rotation update, which grows without bound at the rates a wheel can give a
+small body. It needs the wheel momentum inside the FMU (opensvf-kde).
+Wheels rw1, rw2 and rw3 are on the body x, y and z axes, the IDs the OBC
+adapter commands.
+
+Implements: KDE-001, KDE-002, KDE-003, KDE-004, SVF-DEV-061, SVF-DEV-230,
+SVF-DEV-234
 """
 
 from __future__ import annotations
@@ -27,6 +44,10 @@ from svf.stores.parameter_store import ParameterStore
 from svf.stores.command_store import CommandStore
 
 logger = logging.getLogger(__name__)
+
+# Reaction wheels on the body x, y, z axes (the IDs OBCEmulatorAdapter
+# commands: rw_torque_x/y/z -> aocs.rw1/rw2/rw3.torque_cmd).
+_WHEELS = ("rw1", "rw2", "rw3")
 
 
 def make_kde_equipment(
@@ -62,11 +83,9 @@ def make_kde_equipment(
         if dynamics is None:
             return
 
-        torque = [
-            eq.read_port("aocs.mtq.torque_x"),
-            eq.read_port("aocs.mtq.torque_y"),
-            eq.read_port("aocs.mtq.torque_z"),
-        ]
+        mtq = [eq.read_port(f"aocs.mtq.torque_{a}") for a in "xyz"]
+        tau_rw = [eq.read_port(f"aocs.{w}.torque") for w in _WHEELS]
+        torque = [mtq[i] - tau_rw[i] for i in range(3)]
 
         state = dynamics.step_at(t=sim_time[0], dt=dt, mechanical_torque=torque)
         sim_time[0] += dt
@@ -98,6 +117,9 @@ def make_kde_equipment(
                            unit="Nm", description="MTQ torque Y"),
             PortDefinition("aocs.mtq.torque_z", PortDirection.IN,
                            unit="Nm", description="MTQ torque Z"),
+            *[PortDefinition(f"aocs.{w}.torque", PortDirection.IN, unit="Nm",
+                             description=f"Torque the reaction wheel on body {axis} took")
+              for w, axis in zip(_WHEELS, "xyz")],
             PortDefinition("aocs.truth.rate_x", PortDirection.OUT,
                            unit="rad/s", description="True angular rate X"),
             PortDefinition("aocs.truth.rate_y", PortDirection.OUT,
