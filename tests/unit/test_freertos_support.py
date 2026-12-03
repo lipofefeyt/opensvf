@@ -125,6 +125,7 @@ class FreeRTOSTcGuardSuite:
 
         assert any("TC burst" in r.message for r in caplog.records)
         assert any("FreeRTOS queue depth" in r.message for r in caplog.records)
+        assert any("0x0008" in r.message for r in caplog.records)
 
     @pytest.mark.requirement("SVF-DEV-176")
     def test_nominal_tick_no_warning(self, caplog: pytest.LogCaptureFixture) -> None:

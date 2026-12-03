@@ -107,8 +107,9 @@ MAX_DESYNC = 3
 # obsw_sim stderr lines kept for the report when the sim exits
 STDERR_TAIL_LINES = 20
 
-# openobsw FreeRTOS TMTC task queue depth (obsw/task/tmtc.h, capacity 4).
-# Exceeding this per-tick causes the OBSW to drop excess TCs silently.
+# openobsw FreeRTOS TMTC task queue depth (TC_QUEUE_DEPTH in src/task/tmtc.c).
+# A TC that arrives while the queue is full is not run: the OBSW answers it
+# with TM(1,2) code 0x0008 (openobsw#152). Before that fix it was lost silently.
 _FREERTOS_TC_QUEUE_DEPTH = 4
 
 
@@ -810,12 +811,13 @@ class OBCEmulatorAdapter(HilAdapter):
             frames.extend(self._tc_queue)
             self._tc_queue.clear()
 
-        # FreeRTOS TMTC task queue depth is 4 (obsw/task/tmtc.h).
-        # Excess TCs are dropped silently by the OBSW  -  warn before sending.
+        # The FreeRTOS TMTC task queue holds 4 TCs (TC_QUEUE_DEPTH in openobsw
+        # src/task/tmtc.c). The OBSW rejects a TC that finds it full with
+        # TM(1,2) 0x0008, so a larger burst can come back partly rejected.
         if len(frames) > _FREERTOS_TC_QUEUE_DEPTH:
             logger.warning(
                 "[obc-emu] TC burst %d exceeds FreeRTOS queue depth %d at t=%.3f"
-                "  -  OBSW may drop %d frame(s)",
+                "  -  up to %d may be rejected with TM(1,2) 0x0008 (queue full)",
                 len(frames),
                 _FREERTOS_TC_QUEUE_DEPTH,
                 t,
