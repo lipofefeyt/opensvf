@@ -49,6 +49,12 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   the OBC adapter's serial reader spinning for the rest of the session. The
   reader no longer spins on an idle port, and a test that leaves a thread
   running now fails (#215, SVF-DEV-235).
+- **Changed:** `DdsSyncProtocol.close()` no longer pretends to delete the
+  DDS participant (it called CycloneDDS's `_delete` without the handle and
+  ignored the error). Deleting DDS entities mid-session corrupts the heap
+  with CycloneDDS 11.0.1, so none is deleted while a session runs: the
+  plugin holds participants until the session ends, as it in effect always
+  did; code and docs now say so (#243, SVF-DEV-236).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 

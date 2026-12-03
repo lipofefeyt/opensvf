@@ -660,6 +660,9 @@ The reaction wheel model shall output its angular momentum (`aocs.<id>.momentum`
 **SVF-DEV-235** `[DHS]` `IMPLEMENTED`
 `OBCEmulatorAdapter`'s serial reader shall wait 1 ms after an empty read instead of reading again at once: the port is opened non-blocking, and without the wait the thread spun at full CPU, holding the GIL, whenever the flight software was quiet. The test suite shall fail a test that leaves a thread it started running 1 s after it ends, naming the thread (`tests/conftest.py`). Before this, `test_initialise_opens_serial_port` left the serial reader spinning on a MagicMock for the rest of the session, which starved later simulation threads (`test_fixture_explicit_fmu_counter` failed at random), grew the mock's call list without bound, and was still running at interpreter shutdown: the suite aborted with `corrupted double-linked list` or `free(): corrupted unsorted chunks`, hung, or was killed (#215).
 
+**SVF-DEV-236** `[ABS]` `IMPLEMENTED`
+No DDS entity shall be deleted while a test session runs. With CycloneDDS 11.0.1, deleting participants or their entities mid-session, explicitly or by CycloneDDS's finalizers once nothing references them, corrupts the heap and the process aborts at exit (full suite: untouched 0 of 12 runs; with the participant registry removed 4 of 6; with `DdsSyncProtocol.close()` deleting its entities 1 of 6). `DdsSyncProtocol` shall register its participant with the pytest plugin, which shall hold it until `pytest_sessionfinish`, then release all participants and collect garbage while the interpreter runs. `DdsSyncProtocol.close()` shall only mark the protocol closed, and the participant shall stay usable. Before this `close()` and `pytest_sessionfinish` called `_delete()` without the handle CycloneDDS requires; the TypeError was swallowed, so they deleted nothing while claiming to (#243).
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1239,6 +1242,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-233   | SYS  | IMPLEMENTED |  -  | test_dipole_limit_on_adcs_kp_is_an_error |
 | SVF-DEV-234   | MOD  | IMPLEMENTED |  -  | test_wheel_momentum_is_taken_from_the_body |
 | SVF-DEV-235   | DHS  | IMPLEMENTED |  -  | test_idle_serial_reader_does_not_spin |
+| SVF-DEV-236   | ABS  | IMPLEMENTED |  -  | test_close_deletes_nothing_and_the_participant_stays_usable |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |

@@ -1,7 +1,16 @@
 """
 SVF DdsSyncProtocol
 Tick acknowledgements over Cyclone DDS topics.
-Implements: SVF-DEV-012, SVF-DEV-020, SVF-DEV-021, SVF-DEV-022, SVF-DEV-023
+DDS entities are not deleted while a session runs (SVF-DEV-236). With
+CycloneDDS 11.0.1, deleting participants or their entities mid-session,
+explicitly or by CycloneDDS's finalizers once nothing references them,
+corrupts the heap: the test suite then aborts at exit with "free():
+corrupted unsorted chunks" (4 of 6 runs with the session registry removed,
+0 of 12 with it, opensvf#243). The pytest plugin therefore holds every
+participant until the session ends.
+
+Implements: SVF-DEV-012, SVF-DEV-020, SVF-DEV-021, SVF-DEV-022, SVF-DEV-023,
+SVF-DEV-236
 """
 
 import logging
@@ -42,7 +51,9 @@ class DdsSyncProtocol(SyncProtocol):
     def __init__(self, participant: DomainParticipant) -> None:
         self._participant = participant
         self._closed = False
-        # Register for explicit cleanup at pytest session end
+        # Keep the participant alive until the pytest session ends, so it is
+        # not deleted mid-session (see the module docstring). Outside pytest
+        # the registry is never imported and the caller keeps it alive.
         try:
             from svf.plugin import _register_participant
             _register_participant(participant)
@@ -98,25 +109,17 @@ class DdsSyncProtocol(SyncProtocol):
 
     def close(self) -> None:
         """
-        Explicitly close DDS participant.
-        Call this instead of relying on garbage collection.
-        Prevents corrupted double-linked list crash on teardown.
+        Mark the protocol closed. It deletes no DDS entity: deleting them
+        while the session runs corrupts the heap with CycloneDDS 11.0.1
+        (module docstring). The participant and its entities are released
+        when the pytest session ends, or when the process exits.
+
+        Until SVF-DEV-236 this called ``_participant._delete()`` without the
+        handle CycloneDDS requires; the TypeError was swallowed, so it never
+        deleted anything either, which is what kept the suite stable.
         """
         if self._closed:
             return
         self._closed = True
-        try:
-            self._participant._delete()
-        except Exception:
-            pass
         logger.info("DdsSyncProtocol closed")
-
-    def __del__(self) -> None:
-        """
-        Do NOT call close() here  -  calling _delete() during Python
-        interpreter shutdown or GC finalization causes corrupted
-        double-linked list abort. Explicit close() via
-        SimulationMaster._teardown() is the only safe teardown path.
-        """
-        pass
 
