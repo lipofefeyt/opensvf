@@ -94,12 +94,15 @@ def test_initialise_opens_serial_port() -> None:
         mock_serial_mod.Serial.return_value = fake_ser
         adapter.initialise()
 
-    mock_serial_mod.Serial.assert_called_once_with(
-        port="/dev/ttyUSB0",
-        baudrate=9600,
-        timeout=0,
-    )
-    assert adapter._serial_dev is fake_ser
+    try:
+        mock_serial_mod.Serial.assert_called_once_with(
+            port="/dev/ttyUSB0",
+            baudrate=9600,
+            timeout=0,
+        )
+        assert adapter._serial_dev is fake_ser
+    finally:
+        adapter.teardown()     # before #215 the reader thread outlived the test
 
 
 def test_initialise_starts_reader_thread() -> None:
@@ -263,3 +266,25 @@ def test_default_baud_rate() -> None:
         serial_port="/dev/ttyS0",
     )
     assert adapter._baud_rate == 115200
+
+
+# ---------------------------------------------------------------------------
+# Tests: idle reader (#215)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.requirement("SVF-DEV-235")
+def test_idle_serial_reader_does_not_spin() -> None:
+    """With nothing to read, the reader waits between reads: before #215 a
+    quiet port (or a mock returning b"") was read tens of thousands of times
+    a second, at full CPU."""
+    fake_ser = _make_fake_serial()
+    adapter = _make_adapter()
+    with patch("svf.models.dhs.obc_emulator._pyserial") as mock_serial_mod:
+        mock_serial_mod.Serial.return_value = fake_ser
+        adapter.initialise()
+    try:
+        time.sleep(0.3)
+        reads = fake_ser.read.call_count
+    finally:
+        adapter.teardown()
+    assert 0 < reads < 600, f"{reads} reads in 0.3 s"

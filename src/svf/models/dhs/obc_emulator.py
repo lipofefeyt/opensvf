@@ -103,6 +103,9 @@ _DHS_OBC_HK_STATE = (
     "obc_health", "obc_reset_count", "obc_cpu_load",
 )
 MAX_DESYNC = 3
+
+# Serial reader: wait between empty non-blocking reads (SVF-DEV-235).
+_SERIAL_IDLE_S = 0.001
 # obsw_sim stderr lines kept for the report when the sim exits
 STDERR_TAIL_LINES = 20
 
@@ -444,6 +447,13 @@ class OBCEmulatorAdapter(HilAdapter):
         self._reader.start()
 
     def _serial_reader_thread(self) -> None:
+        """
+        Move UART bytes into _rx_q until teardown.
+
+        An empty read sleeps _SERIAL_IDLE_S: the port is opened non-blocking,
+        and without it the thread spun at full CPU, holding the GIL, whenever
+        the OBSW was quiet (SVF-DEV-235).
+        """
         dev = self._serial_dev
         if dev is None:
             return
@@ -455,6 +465,9 @@ class OBCEmulatorAdapter(HilAdapter):
                     logger.debug(f"[obc-emu] serial read: {e}")
                     break
                 if not chunk:
+                    # The port is non-blocking (timeout=0): wait a little
+                    # instead of spinning at full CPU between frames.
+                    time.sleep(_SERIAL_IDLE_S)
                     continue
                 for byte in chunk:
                     self._rx_q.put(bytes([byte]))

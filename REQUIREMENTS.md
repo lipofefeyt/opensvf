@@ -657,6 +657,9 @@ Every SRDB baseline parameter with a PUS mapping shall have a parameter ID no ot
 **SVF-DEV-234** `[MOD]` `IMPLEMENTED`
 The reaction wheel model shall output its angular momentum (`aocs.<id>.momentum`, J times the wheel rate) and the torque it took in the tick (`aocs.<id>.torque`, its change of momentum divided by dt, so motor torque, friction and the speed limit are all included). The dynamics model shall read `aocs.rw1.torque`, `aocs.rw2.torque` and `aocs.rw3.torque` as the wheels on the body x, y and z axes and pass the FMU the magnetorquer torque minus the wheel torque, so the momentum the wheels take is the momentum the body loses: with no external torque, I w + h_rw shall stay at zero on every axis to within 1e-9 of the wheel momentum when the models are stepped in the same tick, and to within one tick of wheel momentum through `spacecraft.yaml`. `SpacecraftValidator` shall warn (`DYNAMICS_EQUIPMENT_ID`) when a spacecraft with the dynamics model has a reaction wheel with another ID. The gyroscopic term of the wheel momentum is not applied. Before this the dynamics model took the magnetorquer torque only.
 
+**SVF-DEV-235** `[DHS]` `IMPLEMENTED`
+`OBCEmulatorAdapter`'s serial reader shall wait 1 ms after an empty read instead of reading again at once: the port is opened non-blocking, and without the wait the thread spun at full CPU, holding the GIL, whenever the flight software was quiet. The test suite shall fail a test that leaves a thread it started running 1 s after it ends, naming the thread (`tests/conftest.py`). Before this, `test_initialise_opens_serial_port` left the serial reader spinning on a MagicMock for the rest of the session, which starved later simulation threads (`test_fixture_explicit_fmu_counter` failed at random), grew the mock's call list without bound, and was still running at interpreter shutdown: the suite aborted with `corrupted double-linked list` or `free(): corrupted unsorted chunks`, hung, or was killed (#215).
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1235,6 +1238,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-232   | MOD  | IMPLEMENTED |  -  | test_python_bdot_matches_obsw_bdot_tick_by_tick |
 | SVF-DEV-233   | SYS  | IMPLEMENTED |  -  | test_dipole_limit_on_adcs_kp_is_an_error |
 | SVF-DEV-234   | MOD  | IMPLEMENTED |  -  | test_wheel_momentum_is_taken_from_the_body |
+| SVF-DEV-235   | DHS  | IMPLEMENTED |  -  | test_idle_serial_reader_does_not_spin |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |

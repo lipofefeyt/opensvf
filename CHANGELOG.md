@@ -37,6 +37,11 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   opposite torque for wheels `rw1`, `rw2`, `rw3` (body x, y, z). The
   gyroscopic term of the wheel momentum is not applied yet (#227,
   SVF-DEV-234).
+- **Fixed:** the test suite's random exit aborts (`corrupted double-linked
+  list`), hangs and `test_fixtures` failures: a serial-transport test left
+  the OBC adapter's serial reader spinning for the rest of the session. The
+  reader no longer spins on an idle port, and a test that leaves a thread
+  running now fails (#215, SVF-DEV-235).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 
