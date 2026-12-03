@@ -80,7 +80,7 @@ source of the list.
 
 ## Releases before 1.4.0
 
-Versions before 1.4.0 have no versioned documentation. Their
-[README](https://github.com/lipofefeyt/opensvf/blob/v1.3.0/README.md) and
-[REQUIREMENTS.md](https://github.com/lipofefeyt/opensvf/blob/v1.3.0/REQUIREMENTS.md)
-at the release tag describe them.
+Versions before 1.4.0 have no versioned documentation. The `README.md`
+and `REQUIREMENTS.md` in the
+[repository at tag v1.3.0](https://github.com/lipofefeyt/opensvf/tree/v1.3.0)
+describe them.
