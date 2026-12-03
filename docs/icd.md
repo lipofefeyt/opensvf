@@ -154,7 +154,8 @@ the outputs into its OUT ports. The FMU must not advance time on its own.
 
 The reference plant is `SpacecraftDynamics.fmu` from opensvf-kde. The
 `dynamics` model (`make_kde_equipment()`) drives it: a `NativeEquipment` that
-loads the FMU with FMPy, feeds it the magnetorquer torque and publishes the
+loads the FMU with FMPy, feeds it the magnetorquer torque minus the torque
+the reaction wheels `rw1`, `rw2`, `rw3` (body x, y, z) took, and publishes the
 true rates, field and attitude under SRDB names; its ports are on the
 [equipment](equipment.md#dynamics) page. It loads, first match wins:
 

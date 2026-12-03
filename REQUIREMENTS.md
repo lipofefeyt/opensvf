@@ -654,6 +654,9 @@ The Python b-dot controller shall apply openobsw's optional first-order high-pas
 **SVF-DEV-233** `[SYS]` `IMPLEMENTED`
 Every SRDB baseline parameter with a PUS mapping shall have a parameter ID no other SRDB parameter has. A parameter that is an openobsw parameter shall name it in its PUS mapping (`obsw: <name>`, loaded as `PusMapping.obsw`) and have that parameter's ID in openobsw's `srdb/data/parameters.yaml`; any other parameter shall use an ID openobsw does not define. `checkcons` check 11 shall report a duplicate ID as an error and, given `--obsw`, a named parameter that openobsw does not define or numbers differently, and an unnamed parameter on an openobsw ID, as errors. The L3 suite shall show against `obsw_sim` from the pinned openobsw release that TC(20,1) with the SRDB ID of `aocs.ctrl.bdot_max_dipole` sets the b-dot dipole limit (the dipoles saturate at the new value in SAFE) and leaves the ADCS gain Kp unchanged. Before this the dipole limit had 0x20A1, openobsw's `adcs_kp`, and ten more SRDB parameters (`aocs.fdir.*`, `aocs.body.omega_*`, `ttc.sbt.*`) used IDs openobsw gives other parameters.
 
+**SVF-DEV-234** `[MOD]` `IMPLEMENTED`
+The reaction wheel model shall output its angular momentum (`aocs.<id>.momentum`, J times the wheel rate) and the torque it took in the tick (`aocs.<id>.torque`, its change of momentum divided by dt, so motor torque, friction and the speed limit are all included). The dynamics model shall read `aocs.rw1.torque`, `aocs.rw2.torque` and `aocs.rw3.torque` as the wheels on the body x, y and z axes and pass the FMU the magnetorquer torque minus the wheel torque, so the momentum the wheels take is the momentum the body loses: with no external torque, I w + h_rw shall stay at zero on every axis to within 1e-9 of the wheel momentum when the models are stepped in the same tick, and to within one tick of wheel momentum through `spacecraft.yaml`. `SpacecraftValidator` shall warn (`DYNAMICS_EQUIPMENT_ID`) when a spacecraft with the dynamics model has a reaction wheel with another ID. The gyroscopic term of the wheel momentum is not applied. Before this the dynamics model took the magnetorquer torque only.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1231,6 +1234,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-231   | SYS  | IMPLEMENTED |  -  | test_mysat1_hil_campaign_runs_on_obsw_sim |
 | SVF-DEV-232   | MOD  | IMPLEMENTED |  -  | test_python_bdot_matches_obsw_bdot_tick_by_tick |
 | SVF-DEV-233   | SYS  | IMPLEMENTED |  -  | test_dipole_limit_on_adcs_kp_is_an_error |
+| SVF-DEV-234   | MOD  | IMPLEMENTED |  -  | test_wheel_momentum_is_taken_from_the_body |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |

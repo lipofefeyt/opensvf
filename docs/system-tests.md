@@ -36,8 +36,8 @@ The closed-loop tests replace the former SIL attitude guide:
   and the flight software's OBT must advance with the sensor frames.
 - **NOMINAL, ADCS PD**: after `dhs.obc.mode_cmd` = NOMINAL, housekeeping must
   report NOMINAL and the actuator frame must report the PD controller.
-  Reaction wheel torques are not fed back into the dynamics yet, so this
-  checks that the controller runs, not that it points.
+  The loop has no reaction wheel models, so this checks that the
+  controller runs, not that it points.
 - **Real time** (`test_realtime_detumbling.py`): the b-dot loop under
   `RealtimeTickSource`; 30 s of simulation time must take 25 to 40 s of
   wall-clock time, and a tick that overruns `dt` must log a warning.

@@ -25,10 +25,13 @@ source of the list.
 
 ## Simulation
 
-- **Reaction wheel torque is not fed back into the dynamics.** The
-  `dynamics` model takes the magnetorquer torque only. A closed loop in
-  NOMINAL shows that the ADCS PD controller runs and commands the wheels,
-  not that it points the spacecraft.
+- **Reaction wheels in the dynamics: axes fixed, no gyroscopic term.**
+  The `dynamics` model takes the torque of wheels `rw1`, `rw2`, `rw3` on the
+  body x, y, z axes (`svf validate` warns about other IDs) and applies the
+  opposite to the body. The gyroscopic term of the wheel momentum
+  (`-w x h_rw`) is not applied: it needs the wheel momentum inside the
+  opensvf-kde FMU. No test yet shows the ADCS PD controller pointing the
+  spacecraft through the wheels.
 - **The PyPI package does not contain the FMUs or the MySat-1 mission
   files.** With `pip install opensvf`, the dynamics model needs
   `SpacecraftDynamics.fmu` from the repository, named by `fmu:` in

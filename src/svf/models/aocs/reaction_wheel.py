@@ -5,8 +5,10 @@ MIL-STD-1553 Remote Terminal model with realistic physics.
 M6: Basic torque integration, speed limits
 M8: Bearing friction (Coulomb + viscous), temperature modelling,
     over-temperature protection
+SVF-DEV-234: momentum and the torque exchanged with the body, for the
+    dynamics model
 
-Implements: SVF-DEV-038
+Implements: SVF-DEV-038, SVF-DEV-234
 """
 
 from __future__ import annotations
@@ -105,9 +107,18 @@ def make_reaction_wheel(
 
         status = 0.0 if temp > max_temp_c else 1.0
 
+        # Momentum exchanged with the body: the wheel's change of angular
+        # momentum, whatever caused it (motor, friction, speed limit). The
+        # dynamics model applies the opposite torque to the body.
+        momentum = moment_of_inertia_kgms * new_speed * _rad_s_per_rpm
+        applied  = (moment_of_inertia_kgms * (new_speed - speed) * _rad_s_per_rpm / dt
+                    if dt > 0 else 0.0)
+
         eq.write_port(f"{_pfx}.speed",       new_speed)
         eq.write_port(f"{_pfx}.temperature", new_temp)
         eq.write_port(f"{_pfx}.status",      status)
+        eq.write_port(f"{_pfx}.momentum",    momentum)
+        eq.write_port(f"{_pfx}.torque",      applied)
 
     eq = NativeEquipment(
         equipment_id=equipment_id,
@@ -123,6 +134,13 @@ def make_reaction_wheel(
                            description="Bearing temperature"),
             PortDefinition(f"{_pfx}.status", PortDirection.OUT,
                            description="Status (1=nominal, 0=over-temp)"),
+            PortDefinition(f"{_pfx}.momentum", PortDirection.OUT,
+                           unit="Nms",
+                           description="Wheel angular momentum along its axis"),
+            PortDefinition(f"{_pfx}.torque", PortDirection.OUT,
+                           unit="Nm",
+                           description="Torque taken by the wheel this tick (change of "
+                                       "momentum / dt); the body gets the opposite"),
         ],
         step_fn=_rw_step,
         sync_protocol=sync_protocol,

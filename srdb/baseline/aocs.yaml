@@ -164,6 +164,34 @@ parameters:
       subservice: 25
       parameter_id: 0x2023
 
+  aocs.rw1.momentum:
+    description: Reaction wheel 1 angular momentum along its axis
+    unit: Nms
+    dtype: float
+    classification: TM
+    domain: AOCS
+    model_id: rw1
+    valid_range: [-10.0, 10.0]
+    pus:
+      apid: 0x101
+      service: 3
+      subservice: 25
+      parameter_id: 0x2024
+
+  aocs.rw1.torque:
+    description: Torque taken by reaction wheel 1 (its change of momentum per tick); the body gets the opposite
+    unit: Nm
+    dtype: float
+    classification: TM
+    domain: AOCS
+    model_id: rw1
+    valid_range: [-10.0, 10.0]
+    pus:
+      apid: 0x101
+      service: 3
+      subservice: 25
+      parameter_id: 0x2025
+
   # ── Magnetorquer ───────────────────────────────────────────────────────────
 
   aocs.mtq.dipole_x:

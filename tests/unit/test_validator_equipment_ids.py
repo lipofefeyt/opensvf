@@ -72,3 +72,14 @@ def test_adapter_ids_match_the_wire_protocol_mapping() -> None:
     prefixes = {k.split(".")[1] for k in keys if k.startswith("aocs.")}
     table = {i for ids, _ in ADAPTER_EQUIPMENT_IDS.values() for i in ids}
     assert prefixes == table
+
+
+@pytest.mark.requirement("SVF-DEV-234")
+def test_dynamics_with_a_wheel_off_the_body_axes_warns() -> None:
+    msgs = _warnings(_cfg("stub", ("kde", "dynamics"), ("rw1", "reaction_wheel"),
+                          ("rw_pitch", "reaction_wheel")))
+    assert len(msgs) == 1
+    assert "reaction wheel 'rw_pitch'" in msgs[0] and "does not reach the body" in msgs[0]
+    assert _warnings(_cfg("stub", ("kde", "dynamics"), ("rw1", "reaction_wheel"),
+                          ("rw3", "reaction_wheel"))) == []
+    assert _warnings(_cfg("stub", ("rw_pitch", "reaction_wheel"))) == []   # no dynamics

@@ -150,6 +150,9 @@
       <Parameter name="aocs_rate_z" parameterTypeRef="float32">
         <LongDescription>Angular rate around Z axis</LongDescription>
       </Parameter>
+      <Parameter name="aocs_rw1_momentum" parameterTypeRef="float32">
+        <LongDescription>Reaction wheel 1 angular momentum along its axis</LongDescription>
+      </Parameter>
       <Parameter name="aocs_rw1_speed" parameterTypeRef="float32">
         <LongDescription>Reaction wheel 1 speed</LongDescription>
       </Parameter>
@@ -158,6 +161,9 @@
       </Parameter>
       <Parameter name="aocs_rw1_temperature" parameterTypeRef="float32">
         <LongDescription>Reaction wheel 1 bearing temperature</LongDescription>
+      </Parameter>
+      <Parameter name="aocs_rw1_torque" parameterTypeRef="float32">
+        <LongDescription>Torque taken by reaction wheel 1 (its change of momentum per tick); the body gets the opposite</LongDescription>
       </Parameter>
       <Parameter name="aocs_str1_acquisition_progress" parameterTypeRef="float32">
         <LongDescription>Star tracker 1 acquisition progress (0.0 to 1.0)</LongDescription>
