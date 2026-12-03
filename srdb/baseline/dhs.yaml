@@ -19,6 +19,7 @@ parameters:
       service: 3
       subservice: 25
       parameter_id: 0x4001
+      obsw: obc_mode
 
   dhs.obc.mode_cmd:
     description: OBC mode transition command
@@ -47,6 +48,7 @@ parameters:
       service: 3
       subservice: 25
       parameter_id: 0x4003
+      obsw: obc_obt
 
   dhs.obc.watchdog_status:
     description: Watchdog status (0=nominal, 1=timeout_warning, 2=reset)
@@ -61,6 +63,7 @@ parameters:
       service: 3
       subservice: 25
       parameter_id: 0x4004
+      obsw: obc_watchdog_status
 
   dhs.obc.watchdog_kick:
     description: Watchdog kick command (write 1 to reset timer)
@@ -89,6 +92,7 @@ parameters:
       service: 3
       subservice: 25
       parameter_id: 0x4006
+      obsw: obc_memory_used_pct
 
   dhs.obc.memory_dump_cmd:
     description: Mass memory dump command (1=initiate dump)
@@ -117,6 +121,7 @@ parameters:
       service: 3
       subservice: 25
       parameter_id: 0x4008
+      obsw: obc_health
 
   dhs.obc.reset_count:
     description: OBC reset counter since launch
@@ -131,6 +136,7 @@ parameters:
       service: 3
       subservice: 25
       parameter_id: 0x4009
+      obsw: obc_reset_count
 
   dhs.obc.cpu_load:
     description: OBC CPU load percentage
@@ -145,6 +151,7 @@ parameters:
       service: 3
       subservice: 25
       parameter_id: 0x400A
+      obsw: obc_cpu_load
 
   # ── OBC thermal input (simulator-owned, wire protocol v4) ────────────────
   # What the simulator sends to openobsw in the sensor frame. What the OBSW

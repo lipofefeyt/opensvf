@@ -708,6 +708,7 @@ parameters:
       service: 20
       subservice: 1
       parameter_id: 0x20A0
+      obsw: bdot_gain
 
   aocs.ctrl.bdot_max_dipole:
     description: B-dot controller dipole saturation limit [Am2]
@@ -721,7 +722,8 @@ parameters:
       apid: 0x101
       service: 20
       subservice: 1
-      parameter_id: 0x20A1
+      parameter_id: 0x3020
+      obsw: mtq_max_dipole
 
   aocs.ctrl.bdot_hpf_tau:
     description: B-dot high-pass filter time constant tau, 0 disables it [s] (openobsw bdot_hpf_tau)
@@ -736,6 +738,7 @@ parameters:
       service: 20
       subservice: 1
       parameter_id: 0x20A3
+      obsw: bdot_hpf_tau
 
   # ── Body dynamics state (rigid body integrator, M49) ──────────────────────
 
@@ -751,7 +754,7 @@ parameters:
       apid: 0x101
       service: 3
       subservice: 25
-      parameter_id: 0x20C0
+      parameter_id: 0x20E0
 
   aocs.body.omega_y:
     description: True body angular velocity Y (rad/s)
@@ -765,7 +768,7 @@ parameters:
       apid: 0x101
       service: 3
       subservice: 25
-      parameter_id: 0x20C1
+      parameter_id: 0x20E1
 
   aocs.body.omega_z:
     description: True body angular velocity Z (rad/s)
@@ -779,7 +782,7 @@ parameters:
       apid: 0x101
       service: 3
       subservice: 25
-      parameter_id: 0x20C2
+      parameter_id: 0x20E2
 
   aocs.body.omega_norm:
     description: True body angular velocity magnitude (rad/s)
@@ -793,7 +796,7 @@ parameters:
       apid: 0x101
       service: 3
       subservice: 25
-      parameter_id: 0x20C3
+      parameter_id: 0x20E3
 
   aocs.body.b_true_x:
     description: True B-field in body frame X - internal sim port, wires to mag.true_x
@@ -836,7 +839,7 @@ parameters:
       apid: 0x101
       service: 20
       subservice: 1
-      parameter_id: 0x20B0
+      parameter_id: 0x20D0
 
   aocs.fdir.rate_ool_low:
     description: Body rate OOL low threshold  -  safe mode trigger [rad/s]
@@ -850,7 +853,7 @@ parameters:
       apid: 0x101
       service: 20
       subservice: 1
-      parameter_id: 0x20B1
+      parameter_id: 0x20D1
 
   aocs.fdir.rw_speed_ool_high:
     description: Reaction wheel overspeed OOL threshold [rad/s]
@@ -864,4 +867,4 @@ parameters:
       apid: 0x101
       service: 20
       subservice: 1
-      parameter_id: 0x20B2
+      parameter_id: 0x20D2

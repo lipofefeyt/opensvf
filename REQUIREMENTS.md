@@ -651,6 +651,9 @@ The dynamics model shall load `SpacecraftDynamics.fmu` from, first match wins: t
 **SVF-DEV-232** `[MOD]` `IMPLEMENTED`
 The Python b-dot controller shall apply openobsw's optional first-order high-pass filter to the finite-difference B-dot, y[k] = a (y[k-1] + x[k] - x[k-1]) with a = tau / (tau + dt), before the gain and saturation; tau shall be the factory argument `hpf_tau` (default 0, no filter, the previous law) and the live value `aocs.ctrl.bdot_hpf_tau` (S20 parameter 0x20A3, openobsw `bdot_hpf_tau`). The L3 suite shall feed the Python controller and `obsw_sim` from the pinned openobsw release, in SAFE with its default gain, saturation and tau, the same magnetometer history (float32, covering a slow and a fast tumble and a glitch that saturates the dipoles) and require the dipoles to agree at every tick within 0.1 % plus 1e-5 Am2, and shall show that the comparison fails without the filter.
 
+**SVF-DEV-233** `[SYS]` `IMPLEMENTED`
+Every SRDB baseline parameter with a PUS mapping shall have a parameter ID no other SRDB parameter has. A parameter that is an openobsw parameter shall name it in its PUS mapping (`obsw: <name>`, loaded as `PusMapping.obsw`) and have that parameter's ID in openobsw's `srdb/data/parameters.yaml`; any other parameter shall use an ID openobsw does not define. `checkcons` check 11 shall report a duplicate ID as an error and, given `--obsw`, a named parameter that openobsw does not define or numbers differently, and an unnamed parameter on an openobsw ID, as errors. The L3 suite shall show against `obsw_sim` from the pinned openobsw release that TC(20,1) with the SRDB ID of `aocs.ctrl.bdot_max_dipole` sets the b-dot dipole limit (the dipoles saturate at the new value in SAFE) and leaves the ADCS gain Kp unchanged. Before this the dipole limit had 0x20A1, openobsw's `adcs_kp`, and ten more SRDB parameters (`aocs.fdir.*`, `aocs.body.omega_*`, `ttc.sbt.*`) used IDs openobsw gives other parameters.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1227,6 +1230,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-230   | MOD  | IMPLEMENTED |  -  | test_spacecraft_fmu_runs_without_a_checkout |
 | SVF-DEV-231   | SYS  | IMPLEMENTED |  -  | test_mysat1_hil_campaign_runs_on_obsw_sim |
 | SVF-DEV-232   | MOD  | IMPLEMENTED |  -  | test_python_bdot_matches_obsw_bdot_tick_by_tick |
+| SVF-DEV-233   | SYS  | IMPLEMENTED |  -  | test_dipole_limit_on_adcs_kp_is_an_error |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |
