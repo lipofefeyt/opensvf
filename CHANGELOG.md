@@ -25,6 +25,13 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   filter (`hpf_tau`, `aocs.ctrl.bdot_hpf_tau`; off by default), and an L3
   test checks it commands the same dipoles as `obsw_sim`, tick by tick
   (#226, SVF-DEV-232).
+- **Fixed:** SRDB parameter IDs that openobsw gives other parameters. The
+  b-dot dipole limit `aocs.ctrl.bdot_max_dipole` is now 0x3020, openobsw's
+  `mtq_max_dipole` (it was 0x20A1, openobsw's `adcs_kp`); `aocs.fdir.*`
+  moved to 0x20D0-0x20D2, `aocs.body.omega_*` to 0x20E0-0x20E3 and
+  `ttc.sbt.*` to 0x3040-0x3047. SRDB parameters that are openobsw parameters
+  name them (`obsw:`), and `checkcons` check 11 compares the IDs with
+  openobsw (#237, SVF-DEV-233).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 

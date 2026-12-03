@@ -433,6 +433,7 @@ class SrdbLoader:
                     parameter_id=int(p["parameter_id"], 0)
                     if isinstance(p["parameter_id"], str)
                     else int(p["parameter_id"]),
+                    obsw=str(p["obsw"]) if p.get("obsw") is not None else None,
                 )
             except (KeyError, TypeError, ValueError) as e:
                 raise SrdbLoadError(
@@ -528,6 +529,8 @@ class SrdbLoader:
                 "subservice": defn.pus.subservice,
                 "parameter_id": defn.pus.parameter_id,
             }
+            if defn.pus.obsw is not None:
+                d["pus"]["obsw"] = defn.pus.obsw
         if defn.calibration is not None:
             cal = defn.calibration
             if cal.type == "polynomial":
