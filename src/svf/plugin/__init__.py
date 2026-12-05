@@ -16,12 +16,16 @@ from svf.plugin.fixtures import svf_participant, svf_session, FmuConfig
 from svf.plugin.verdict import Verdict, VerdictRecorder
 from svf.plugin.observable import ObservableFactory, ConditionNotMet
 
-# Global registry of DDS participants for explicit cleanup at session end
+# Every DDS participant a DdsSyncProtocol uses, held until the session ends.
+# Deleting DDS entities while the session runs (explicitly, or by
+# CycloneDDS's finalizers once nothing else references them) corrupts the
+# heap with CycloneDDS 11.0.1 and the suite aborts at exit; holding them here
+# is what prevents it (SVF-DEV-236, opensvf#243).
 _dds_participants: list[Any] = []
 
 
 def _register_participant(p: Any) -> Any:
-    """Register a DomainParticipant for cleanup at session end."""
+    """Hold a DomainParticipant until the session ends (SVF-DEV-236)."""
     _dds_participants.append(p)
     return p
 
@@ -164,14 +168,14 @@ __all__ = [
 ]
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    """Explicitly delete all DDS participants before Python shuts down."""
+    """
+    Release the session's DDS participants and collect them while the
+    interpreter still runs, not during shutdown (SVF-DEV-236). Until
+    SVF-DEV-236 this also called ``p._delete()`` without the handle
+    CycloneDDS requires; that raised and was ignored, so the release and
+    collection below were all it ever did.
+    """
     import gc
-    # Delete all tracked participants explicitly
-    for p in _dds_participants:
-        try:
-            p._delete()
-        except Exception:
-            pass
     _dds_participants.clear()
     gc.collect()
     gc.collect()
