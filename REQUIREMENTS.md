@@ -660,6 +660,9 @@ The reaction wheel model shall output its angular momentum (`aocs.<id>.momentum`
 **SVF-DEV-235** `[DHS]` `IMPLEMENTED`
 `OBCEmulatorAdapter`'s serial reader shall wait 1 ms after an empty read instead of reading again at once: the port is opened non-blocking, and without the wait the thread spun at full CPU, holding the GIL, whenever the flight software was quiet. The test suite shall fail a test that leaves a thread it started running 1 s after it ends, naming the thread (`tests/conftest.py`). Before this, `test_initialise_opens_serial_port` left the serial reader spinning on a MagicMock for the rest of the session, which starved later simulation threads (`test_fixture_explicit_fmu_counter` failed at random), grew the mock's call list without bound, and was still running at interpreter shutdown: the suite aborted with `corrupted double-linked list` or `free(): corrupted unsorted chunks`, hung, or was killed (#215).
 
+**SVF-DEV-237** `[SYS]` `IMPLEMENTED`
+Between releases the openobsw pin may move: when the first row of `docs/compatibility.yaml` is `opensvf: unreleased`, `checkcons` and `tools/gen_docs.py` shall check `.openobsw-version`, the wire protocol version and the sensor frame size against that row instead of the row for the `pyproject.toml` version, which shall still exist; an `unreleased` row that is not the first shall be an error. The compatibility page shall then name the opensvf version as that version and unreleased changes on `main`. The release PR renames the row to the new version.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1239,6 +1242,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-233   | SYS  | IMPLEMENTED |  -  | test_dipole_limit_on_adcs_kp_is_an_error |
 | SVF-DEV-234   | MOD  | IMPLEMENTED |  -  | test_wheel_momentum_is_taken_from_the_body |
 | SVF-DEV-235   | DHS  | IMPLEMENTED |  -  | test_idle_serial_reader_does_not_spin |
+| SVF-DEV-237   | SYS  | IMPLEMENTED |  -  | test_unreleased_row_carries_the_moved_pin |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |

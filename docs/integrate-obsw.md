@@ -51,13 +51,11 @@ with the set layouts listed in the ICD. The OBC mode, OBT and the other
 
 --8<-- "docs/_gen/openobsw-contrib.md"
 
-!!! warning "Print the banner yourself"
-    In openobsw v0.20 `svf_init()` in `contrib/svf_protocol/` does not print
-    the banner (its body is a TODO). Write the line above to stderr at
-    start-up, or opensvf runs without checking the protocol version.
-    openobsw `main` fixes this (PR #157): `svf_init()` prints the banner and
-    the SRDB version through a platform hook, `svf_io_debug()` (stderr on
-    Linux, the UART on ZynqMP). It ships in the release after v0.20.
+`svf_init()` prints the banner and the SRDB version through a platform hook,
+`svf_io_debug()`: stderr in the Linux glue, the UART on ZynqMP. A new
+platform must implement it, or opensvf runs without checking the protocol
+version. (In openobsw v0.20 and earlier `svf_init()` printed nothing; write
+the banner yourself if you start from those.)
 
 ## A first campaign
 
@@ -95,14 +93,14 @@ svf validate spacecraft.yaml
 svf campaign campaign.yaml --report
 ```
 
-Against `obsw_sim` v0.20 the summary ends like this (the counts depend on
+Against `obsw_sim` v0.21 the summary ends like this (the counts depend on
 how long the procedure runs):
 
 ```text
 ID                   Verdict        Requirement          Title
 ------------------------------------------------------------------------
 TC-INT-001           PASS           INT-001              The OBSW answers a ping and reports its mode
-                     link: TM 14/14 parsed, 0 dropped; TC 2 sent, 2 accepted, rejected none
+                     link: TM 12/12 parsed, 0 dropped; TC 2 sent, 2 accepted, rejected none
 ```
 
 The `link:` line is the link health: TM packets parsed and dropped, TCs sent

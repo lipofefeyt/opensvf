@@ -84,7 +84,7 @@ class name (`P1_` to `P4_`).
   `spacecraft_hil.yaml` runs it in pipe mode:
     - `svf console mission_mysat1/spacecraft_hil.yaml` drives it by hand;
     - `svf campaign mission_mysat1/campaigns/freertos_hil_campaign.yaml`
-      runs a campaign on it. Against `obsw_sim` v0.20 three procedures PASS;
+      runs a campaign on it. Against `obsw_sim` v0.21 three procedures PASS;
       TC-HIL-004 stays INCONCLUSIVE because the host sim does not run
       FreeRTOS. The L3 suite runs the same campaign.
 

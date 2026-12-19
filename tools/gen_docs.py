@@ -85,10 +85,17 @@ def _current() -> dict[str, Any]:
 
 
 def gen_compatibility() -> dict[str, str]:
+    from svf.tools.checkcons import UNRELEASED
     cur = _current()
+    releases = yaml.safe_load(
+        (REPO / "docs" / "compatibility.yaml").read_text())["releases"]
+    # Between releases the pin may have moved past the released version.
+    unreleased = any(str(r.get("opensvf")) == UNRELEASED for r in releases)
+    version = (f"{cur['opensvf']} and unreleased changes on `main`"
+               if unreleased else cur["opensvf"])
     current = _table(
         ["", "This version"],
-        [["opensvf", cur["opensvf"]],
+        [["opensvf", version],
          ["openobsw (pinned in `.openobsw-version`)", f"`{cur['openobsw']}`"],
          ["Wire protocol", f"v{cur['wire_protocol']}"],
          ["Sensor frame (type `0x02`)", f"{cur['sensor_frame_bytes']} bytes"],
@@ -98,9 +105,7 @@ def gen_compatibility() -> dict[str, str]:
     problems = compatibility_mismatches(REPO, cur)
     if problems:
         raise CheckError("; ".join(problems))
-    releases = yaml.safe_load(
-        (REPO / "docs" / "compatibility.yaml").read_text())["releases"]
-    rows = [[r["opensvf"],
+    rows =[[r["opensvf"],
              f"`{r['openobsw']}`" if r.get("openobsw") else "not pinned",
              f"v{r['wire_protocol']}" if r.get("wire_protocol") else "",
              f"{r['sensor_frame_bytes']} B" if r.get("sensor_frame_bytes") else "",

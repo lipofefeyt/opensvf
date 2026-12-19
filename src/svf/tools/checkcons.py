@@ -1513,6 +1513,9 @@ def check_hk_set_layouts(
 
 _PIN_RE = re.compile(r"^v\d+\.\d+(\.\d+)?$")
 
+# docs/compatibility.yaml row for main between releases (SVF-DEV-237)
+UNRELEASED = "unreleased"
+
 
 def current_compatibility(svf_root: Path) -> dict[str, Any]:
     """
@@ -1542,6 +1545,10 @@ def compatibility_mismatches(svf_root: Path, cur: dict[str, Any]) -> list[str]:
     """
     Where docs/compatibility.yaml and the README compatibility table
     disagree with ``cur`` (from current_compatibility). Empty when they agree.
+
+    The pin is checked against the ``unreleased`` row when there is one (the
+    openobsw pin moved since the last release), else against the row for the
+    pyproject version.
     """
     import yaml
 
@@ -1556,14 +1563,21 @@ def compatibility_mismatches(svf_root: Path, cur: dict[str, Any]) -> list[str]:
     releases = (yaml.safe_load(hist.read_text()) or {}).get("releases", []) \
         if hist.exists() else []
     rows = [r for r in releases if str(r.get("opensvf")) == cur["opensvf"]]
+    unreleased = [r for r in releases if str(r.get("opensvf")) == UNRELEASED]
     if not rows:
         out.append(f"docs/compatibility.yaml has no row for opensvf {cur['opensvf']}")
-    else:
+    # Between releases the pin can move: the "unreleased" row then describes
+    # this checkout, and the release PR renames it to the new version.
+    target = unreleased[0] if unreleased else (rows[0] if rows else None)
+    if unreleased and releases[0] is not unreleased[0]:
+        out.append(f"docs/compatibility.yaml: the {UNRELEASED!r} row must be the first")
+    if target is not None:
+        label = UNRELEASED if unreleased else cur["opensvf"]
         for key in ("openobsw", "wire_protocol", "sensor_frame_bytes"):
-            if rows[0].get(key) != cur[key]:
+            if target.get(key) != cur[key]:
                 out.append(
-                    f"docs/compatibility.yaml opensvf {cur['opensvf']}: {key} is "
-                    f"{rows[0].get(key)!r}, the code says {cur[key]!r}")
+                    f"docs/compatibility.yaml opensvf {label}: {key} is "
+                    f"{target.get(key)!r}, the code says {cur[key]!r}")
 
     readme = (svf_root / "README.md").read_text(encoding="utf-8")
     m = re.search(r"^\| openobsw \| (\S+) .*wire protocol v(\d+)", readme, re.M)

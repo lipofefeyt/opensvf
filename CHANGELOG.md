@@ -6,6 +6,13 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## Unreleased
 
+- **Changed:** pinned to openobsw v0.21: no wire protocol or SRDB change;
+  TM packet sequence counts are now one sequence per TM store, in downlink
+  order (openobsw#151). Nothing in opensvf checked them per service. L3 and
+  `checkcons --obsw` pass against v0.21. `docs/compatibility.yaml` takes an
+  `unreleased` first row for a pin that moved since the last release, which
+  `checkcons` and the compatibility page check instead of the released row
+  (SVF-DEV-237).
 - **Fixed:** the warning for a TC burst over the openobsw FreeRTOS queue
   depth said the OBSW may drop the extra TCs. Since openobsw#152, the OBSW
   rejects each extra TC with TM(1,2) `0x0008`, and the warning, its comments
