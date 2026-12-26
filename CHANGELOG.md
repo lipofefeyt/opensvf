@@ -69,6 +69,10 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   with CycloneDDS 11.0.1, so none is deleted while a session runs: the
   plugin holds participants until the session ends, as it in effect always
   did; code and docs now say so (#243, SVF-DEV-236).
+- **Fixed:** in socket mode the OBC adapter's `teardown()` took 2 s and left
+  its reader thread and the connection to Renode open, because closing a
+  socket does not wake a thread waiting on it. The Renode CI job, which runs
+  on `main` only, had failed on the leaked thread since #242 (SVF-DEV-235).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 
