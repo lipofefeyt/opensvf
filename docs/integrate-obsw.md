@@ -16,9 +16,10 @@ In pipe mode opensvf starts the binary as a subprocess. The binary must:
 
     --8<-- "docs/_gen/obsw-banner.md"
 
-    The adapter refuses to start a binary whose banner names another wire
-    protocol version. Without a banner it logs a warning and assumes the
-    current version.
+    The adapter also accepts `v5`, which differs only in the actuator frame:
+    41 bytes, with the thruster force after the 29 bytes of v4. It refuses to
+    start a binary whose banner names another version. Without a banner it
+    logs a warning and tells the two apart by the frame length.
 
 2. **Read frames from stdin.** Each frame is a type byte, a big-endian
    `uint16` body length and the body: `0x01` a PUS-C TC space packet, `0x02`

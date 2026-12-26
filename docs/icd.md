@@ -40,7 +40,7 @@ length, no body) after the frames that frame produced.
 | OBSW | `obsw_sim` as a subprocess (stdin/stdout) | Renode UART terminal over TCP | Hardware UART |
 | `spacecraft.yaml` | `obsw.type: pipe`, `obsw.binary` | `obsw.type: socket`, `obsw.host` (default `localhost`), `obsw.port` (required; Renode uses 3456) | Python API only: `OBCEmulatorAdapter(serial_port=..., baud_rate=...)`, needs `opensvf[uart]` |
 | Sync timeout | 10 s from YAML, 5 s by default in the API | 10 s from YAML | 5 s by default |
-| Start-up check | The banner must name wire protocol v4, else the adapter refuses to start; no banner gives a warning | none | none |
+| Start-up check | The banner must name wire protocol v4 or v5, else the adapter refuses to start; no banner gives a warning | none | none |
 | aarch64 | `obsw_sim` for aarch64 runs under QEMU, detected with `file(1)` | n/a | n/a |
 
 ### One tick
@@ -98,6 +98,11 @@ The adapter writes the actuator frame into the CommandStore:
 |---|---|
 | `mtq_x/y/z` | `aocs.mtq.dipole_x/y/z` |
 | `rw_torque_x/y/z` | `aocs.rw1.torque_cmd`, `aocs.rw2.torque_cmd`, `aocs.rw3.torque_cmd` |
+| `thrust_x/y/z` (v5 only) | none: decoded, not yet fed to the dynamics ([#248](https://github.com/lipofefeyt/opensvf/issues/248)) |
+
+The frame is 29 bytes in wire protocol v4 and 41 bytes in v5. The adapter
+tells them apart by length and drops a frame of any other length with a
+warning.
 
 ### TCs the adapter builds
 

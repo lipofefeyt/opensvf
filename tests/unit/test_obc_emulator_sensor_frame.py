@@ -1,9 +1,9 @@
 """
-L1 tests for the wire protocol v4 sensor frame OBCEmulatorAdapter sends,
-its refusal of an obsw_sim on another protocol, and the OBC thermal input
-model that feeds the frame.
+L1 tests for the wire protocol v4/v5 sensor frame OBCEmulatorAdapter sends,
+the v4 and v5 actuator frames it reads, its refusal of an obsw_sim on
+another protocol, and the OBC thermal input model that feeds the frame.
 
-Implements: SVF-DEV-219
+Implements: SVF-DEV-219, SVF-DEV-238
 """
 from __future__ import annotations
 
@@ -16,21 +16,26 @@ import pytest
 
 from svf.core.equipment_fault import EquipmentFault, EquipmentFaultEngine, FaultMode
 from svf.models.dhs.obc_emulator import (
-    FRAME_SENSOR, WIRE_PROTOCOL_VERSION, OBCEmulatorAdapter,
+    FRAME_SENSOR, SUPPORTED_WIRE_PROTOCOLS, OBCEmulatorAdapter,
 )
 from svf.models.dhs.obc_thermal import (
     NOMINAL_RAW, STATUS_PORT, TEMPERATURE_RAW_PORT,
     degc_to_raw, make_obc_thermal, raw_to_degc,
 )
+from svf.stores.command_store import CommandStore
 from svf.stores.parameter_store import ParameterStore
 
 _THERMAL_OFFSET = 47          # after sim_time, where a v3 frame ended
-_V4_BANNER = [
-    "[OBSW] Entered SAFE mode",
-    "[OBSW] Host sim started (wire protocol v4).",
-    "[OBSW] openobsw v0.19.0",
-    "[OBSW] SRDB version: 0.1.0",
-]
+_V4_FIELDS = (1.0, 2.0, 3.0, 0.25, 0.5, 0.75, 1, 5.0)   # mtq, rw, controller, time
+
+
+def _banner(version: int) -> list[str]:
+    return [
+        "[OBSW] Entered SAFE mode",
+        f"[OBSW] Host sim started (wire protocol v{version}).",
+        "[OBSW] openobsw v0.19.0",
+        "[OBSW] SRDB version: 0.1.0",
+    ]
 
 
 def _adapter() -> tuple[OBCEmulatorAdapter, ParameterStore]:
@@ -115,11 +120,14 @@ def test_non_finite_thermal_value_is_invalid() -> None:
     assert _thermal(_sent_frame(adapter)) == (0, 0)
 
 
-@pytest.mark.requirement("SVF-DEV-219")
-def test_v4_banner_is_accepted() -> None:
+@pytest.mark.requirement("SVF-DEV-219", "SVF-DEV-238")
+@pytest.mark.parametrize("version", [4, 5])
+def test_supported_banner_is_accepted_and_recorded(version: int) -> None:
     adapter, _ = _adapter()
-    assert WIRE_PROTOCOL_VERSION == 4
-    adapter._check_wire_protocol(_V4_BANNER)
+    assert SUPPORTED_WIRE_PROTOCOLS == (4, 5)
+    assert adapter.wire_protocol is None
+    adapter._check_wire_protocol(_banner(version))
+    assert adapter.wire_protocol == version
 
 
 @pytest.mark.requirement("SVF-DEV-219")
@@ -127,7 +135,7 @@ def test_v4_banner_is_accepted() -> None:
     ("[OBSW] Host sim started (type-frame protocol v2).", "an older wire protocol"),
     ("[OBSW] Host sim started.", "an older wire protocol"),
     ("[OBSW] Host sim started (wire protocol v3).", "wire protocol v3"),
-    ("[OBSW] Host sim started (wire protocol v5).", "wire protocol v5"),
+    ("[OBSW] Host sim started (wire protocol v6).", "wire protocol v6"),
 ])
 def test_obsw_sim_on_another_protocol_is_refused(banner: str, named: str) -> None:
     """openobsw v0.18 prints 'type-frame protocol v2' and expects 47-byte frames."""
@@ -142,6 +150,48 @@ def test_missing_banner_is_a_warning(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.WARNING):
         adapter._check_wire_protocol([])
     assert "wire protocol version not checked" in caplog.text
+    assert adapter.wire_protocol is None
+
+
+def _commanded(commands: CommandStore) -> list[float]:
+    out = []
+    for name in ("aocs.mtq.dipole_x", "aocs.mtq.dipole_y", "aocs.mtq.dipole_z",
+                 "aocs.rw1.torque_cmd", "aocs.rw2.torque_cmd", "aocs.rw3.torque_cmd"):
+        entry = commands.peek(name)
+        assert entry is not None, name
+        out.append(entry.value)
+    return out
+
+
+@pytest.mark.requirement("SVF-DEV-238")
+def test_actuator_frame_length_tells_v4_from_v5() -> None:
+    commands = CommandStore()
+    adapter = OBCEmulatorAdapter(sim_path=None, sync_protocol=MagicMock(),
+                                 store=ParameterStore(), command_store=commands)
+    v5 = struct.pack("<6fBf3f", *_V4_FIELDS, 0.5, -0.25, 0.125)
+    assert len(v5) == 41
+    adapter._parse_actuator(v5)
+    assert adapter.thrust == (0.5, -0.25, 0.125)
+    assert _commanded(commands) == list(_V4_FIELDS[:6])
+
+    v4 = struct.pack("<6fBf", *_V4_FIELDS)
+    assert len(v4) == 29
+    adapter._parse_actuator(v4)
+    assert adapter.thrust == (0.0, 0.0, 0.0)          # not the last v5 force
+    assert _commanded(commands) == list(_V4_FIELDS[:6])
+
+
+@pytest.mark.requirement("SVF-DEV-238")
+@pytest.mark.parametrize("length", [28, 30, 40, 42])
+def test_actuator_frame_of_another_length_is_dropped(
+        length: int, caplog: pytest.LogCaptureFixture) -> None:
+    commands = CommandStore()
+    adapter = OBCEmulatorAdapter(sim_path=None, sync_protocol=MagicMock(),
+                                 store=ParameterStore(), command_store=commands)
+    with caplog.at_level(logging.WARNING):
+        adapter._parse_actuator(bytes(length))
+    assert f"Actuator frame of {length} bytes dropped" in caplog.text
+    assert commands.peek("aocs.mtq.dipole_x") is None
 
 
 @pytest.mark.requirement("SVF-DEV-219")
