@@ -933,7 +933,7 @@ The spacecraft pre-flight validator (`SpacecraftValidator`) shall detect and rep
 The spacecraft pre-flight validator shall detect bus address conflicts within each declared bus: duplicate CAN message IDs (CAN 2.0B), duplicate SpaceWire logical addresses, and duplicate MIL-STD-1553 RT/SA pairs.
 
 **SVF-DEV-154** `[TOOLS]` `IMPLEMENTED`
-The SRDB consistency checker (`checkcons`) shall verify that every OUT port declared by a NativeEquipment model factory has a corresponding `ParameterDefinition` in the SRDB baseline. Ports absent from the SRDB and not listed in `KNOWN_NAMESPACE_GAPS` shall be reported as errors. SRDB TM parameters with no model OUT port shall be reported as warnings.
+The SRDB consistency checker (`checkcons`) shall verify that every OUT port declared by a NativeEquipment model factory has a corresponding `ParameterDefinition` in the SRDB baseline. Ports absent from the SRDB and not listed in `KNOWN_NAMESPACE_GAPS` shall be reported as errors. SRDB TM parameters with no model OUT port shall be reported as warnings. `checkcons` shall exit non-zero when it reports an error, also when run through `tools/srdb_consistency_check.py`, which the `checkcons` alias uses.
 
 **SVF-DEV-155** `[TOOLS]` `IMPLEMENTED`
 The requirement coverage checker (`checkcov`) shall include a fidelity section reporting the F1–F4 fidelity level for each equipment model and the count of TM parameters with and without a `CalibrationCurve`. Models with F2 fidelity and uncalibrated TM parameters shall be flagged as F2→F3 upgrade candidates. Models where a `CalibrationCurve` exists in the SRDB but the declared fidelity level is F1 or F2 shall cause `checkcov` to exit non-zero as an inconsistency error.
