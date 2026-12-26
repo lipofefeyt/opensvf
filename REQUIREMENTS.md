@@ -663,6 +663,9 @@ The reaction wheel model shall output its angular momentum (`aocs.<id>.momentum`
 **SVF-DEV-236** `[ABS]` `IMPLEMENTED`
 No DDS entity shall be deleted while a test session runs. With CycloneDDS 11.0.1, deleting participants or their entities mid-session, explicitly or by CycloneDDS's finalizers once nothing references them, corrupts the heap and the process aborts at exit (full suite: untouched 0 of 12 runs; with the participant registry removed 4 of 6; with `DdsSyncProtocol.close()` deleting its entities 1 of 6). `DdsSyncProtocol` shall register its participant with the pytest plugin, which shall hold it until `pytest_sessionfinish`, then release all participants and collect garbage while the interpreter runs. `DdsSyncProtocol.close()` shall only mark the protocol closed, and the participant shall stay usable. Before this `close()` and `pytest_sessionfinish` called `_delete()` without the handle CycloneDDS requires; the TypeError was swallowed, so they deleted nothing while claiming to (#243).
 
+**SVF-DEV-237** `[SYS]` `IMPLEMENTED`
+Between releases the openobsw pin may move: when the first row of `docs/compatibility.yaml` is `opensvf: unreleased`, `checkcons` and `tools/gen_docs.py` shall check `.openobsw-version`, the wire protocol version and the sensor frame size against that row instead of the row for the `pyproject.toml` version, which shall still exist; an `unreleased` row that is not the first shall be an error. The compatibility page shall then name the opensvf version as that version and unreleased changes on `main`. The release PR renames the row to the new version.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1243,6 +1246,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-234   | MOD  | IMPLEMENTED |  -  | test_wheel_momentum_is_taken_from_the_body |
 | SVF-DEV-235   | DHS  | IMPLEMENTED |  -  | test_idle_serial_reader_does_not_spin |
 | SVF-DEV-236   | ABS  | IMPLEMENTED |  -  | test_close_deletes_nothing_and_the_participant_stays_usable |
+| SVF-DEV-237   | SYS  | IMPLEMENTED |  -  | test_unreleased_row_carries_the_moved_pin |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |

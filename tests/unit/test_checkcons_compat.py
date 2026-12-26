@@ -5,7 +5,7 @@ check [3/10] reading the frame structs from sim/sensor_inject.h only.
 The opensvf and openobsw sides are written to tmp_path, so no openobsw
 checkout is needed.
 
-Implements: SVF-DEV-221
+Implements: SVF-DEV-221, SVF-DEV-237
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from svf.models.dhs import obc_emulator
 from svf.tools.checkcons import (
     ACTUATOR_FRAME_FIELD_TO_CMDSTORE_KEY,
     SENSOR_FRAME_FIELD_TO_SVF_PORT,
+    UNRELEASED,
     CheckResult,
     check_compatibility_pin,
     check_wire_protocol_c_side,
@@ -83,6 +84,48 @@ def test_readme_disagreeing_with_pin_or_protocol_is_an_error(tmp_path: Path) -> 
 def test_pin_that_is_not_a_release_tag_is_an_error(tmp_path: Path) -> None:
     errors = _errors(_svf(tmp_path, pin="main", yaml_pin="main", readme_pin="main"))
     assert errors and all("not a release tag" in e for e in errors)
+
+
+def _with_unreleased(root: Path, pin: str, first: bool = True) -> Path:
+    """Add an "unreleased" row naming ``pin`` and move .openobsw-version to it."""
+    path = root / "docs" / "compatibility.yaml"
+    releases = yaml.safe_load(path.read_text())["releases"]
+    row = {"opensvf": UNRELEASED, "openobsw": pin,
+           "wire_protocol": obc_emulator.WIRE_PROTOCOL_VERSION,
+           "sensor_frame_bytes": obc_emulator._SENSOR_LEN}
+    releases = [row] + releases if first else releases + [row]
+    path.write_text(yaml.safe_dump({"releases": releases}))
+    (root / ".openobsw-version").write_text("v0.21\n")
+    readme = root / "README.md"
+    readme.write_text(readme.read_text().replace(f"| openobsw | {_PIN} ", "| openobsw | v0.21 "))
+    return root
+
+
+@pytest.mark.requirement("SVF-DEV-237")
+def test_unreleased_row_carries_the_moved_pin(tmp_path: Path) -> None:
+    """The released row keeps the openobsw it was tested with."""
+    assert _errors(_with_unreleased(_svf(tmp_path), "v0.21")) == []
+
+
+@pytest.mark.requirement("SVF-DEV-237")
+def test_unreleased_row_disagreeing_with_pin_is_an_error(tmp_path: Path) -> None:
+    errors = _errors(_with_unreleased(_svf(tmp_path), "v0.22"))
+    assert len(errors) == 1
+    assert "opensvf unreleased" in errors[0] and "v0.22" in errors[0]
+
+
+@pytest.mark.requirement("SVF-DEV-237")
+def test_unreleased_row_must_be_the_first(tmp_path: Path) -> None:
+    errors = _errors(_with_unreleased(_svf(tmp_path), "v0.21", first=False))
+    assert any("must be the first" in e for e in errors)
+
+
+@pytest.mark.requirement("SVF-DEV-237")
+def test_unreleased_row_still_needs_the_released_row(tmp_path: Path) -> None:
+    root = _with_unreleased(_svf(tmp_path), "v0.21")
+    (root / "pyproject.toml").write_text('[project]\nversion = "9.9.10"\n')
+    errors = _errors(root)
+    assert any("no row for opensvf 9.9.10" in e for e in errors)
 
 
 @pytest.mark.requirement("SVF-DEV-221")

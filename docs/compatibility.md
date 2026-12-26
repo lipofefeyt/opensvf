@@ -18,4 +18,5 @@ described in its [ICD](https://openobsw.readthedocs.io/en/latest/icd/).
 --8<-- "docs/_gen/compatibility-history.md"
 
 The rows come from `docs/compatibility.yaml`; the build fails when the row
-for this version disagrees with the source.
+for this version disagrees with the source. When the openobsw pin has moved
+since the last release, the `unreleased` row describes `main`.

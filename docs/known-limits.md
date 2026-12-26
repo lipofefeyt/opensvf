@@ -7,7 +7,7 @@ source of the list.
 
 ## Against the openobsw flight software
 
-- **STM32H7 is not a closed-loop SIL target.** At openobsw v0.20 the
+- **STM32H7 is not a closed-loop SIL target.** At openobsw v0.21 the
   STM32H7 FreeRTOS image drops every sensor frame (type `0x02`) and sends no
   actuator frame (type `0x03`); the superloop build takes only `sim_time`
   from a sensor frame. Socket mode connects and TCs work, so TC and HK
