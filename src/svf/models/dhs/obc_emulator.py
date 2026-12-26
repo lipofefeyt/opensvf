@@ -651,6 +651,11 @@ class OBCEmulatorAdapter(HilAdapter):
             self._serial_dev = None
         if self._sock is not None:
             try:
+                # close() alone does not wake the reader blocked in recv().
+                self._sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass                              # the peer is already gone
+            try:
                 self._sock.close()
             except Exception:
                 pass
