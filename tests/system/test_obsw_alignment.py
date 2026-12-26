@@ -138,7 +138,7 @@ def test_hk_obt_follows_tc9_128(obsw: ObswHarness) -> None:
     obsw.run(15)
     obsw.take()
     t_set = obsw.t
-    obsw.tc(9, 128, struct.pack(">I", 1000))
+    obsw.tc(9, 128, struct.pack(">IH", 1000, 0))
     obsw.run(30)
     obts = _obt_values(obsw.take())
     assert obts, "no set 3 report after TC(9,128)"
@@ -159,7 +159,7 @@ def test_tm_timestamp_follows_obt(obsw: ObswHarness) -> None:
     assert before and all(p.timestamp <= obsw.t + 1 for p in before), \
         f"TM time ahead of {obsw.t} s: {sorted({p.timestamp for p in before})}"
 
-    seq = obsw.tc(9, 128, struct.pack(">I", 1000))
+    seq = obsw.tc(9, 128, struct.pack(">IH", 1000, 0))
     obsw.run(30)
     after = obsw.take()
 
@@ -265,7 +265,7 @@ def _nominal_at_obt(obsw: ObswHarness, obt: int) -> None:
     """Set OBT with TC(9,128) and command NOMINAL (S11/S12/S19 are gated)."""
     from svf.models.dhs.obc import MODE_NOMINAL
     obsw.run(3)
-    obsw.tc(9, 128, struct.pack(">I", obt))
+    obsw.tc(9, 128, struct.pack(">IH", obt, 0))
     obsw.adapter.receive("dhs.obc.mode_cmd", float(MODE_NOMINAL))
     obsw.run(12)
     obsw.take()

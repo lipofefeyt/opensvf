@@ -23,6 +23,7 @@ from typing import Callable, Optional
 from svf.models.dhs.hil_adapter import HilAdapter
 from svf.models.dhs.obc import MODE_NOMINAL, MODE_SAFE, MODE_STANDBY
 from svf.models.dhs.obc_emulator import S1_FAILURE_CODES
+from svf.pus.services.s09_time_management import PusService9
 from svf.pus.tc import PusTcBuilder, PusTcPacket
 from svf.pus.tm import PusTmPacket
 from svf.sim.simulation import SimulationMaster
@@ -150,7 +151,8 @@ class SvfConsole:
         self.out(f"  -> mode {args[0].upper()} commanded")
 
     def _cmd_obt(self, args: list[str]) -> None:
-        self.send_tc(9, 128, struct.pack(">I", int(_number(args, 0, "obt <seconds>"))))
+        seconds = _number(args, 0, "obt <seconds>")
+        self.send_tc(9, 128, PusService9.build_set_obt(seconds).app_data)
 
     def _cmd_hk(self, args: list[str]) -> None:
         if len(args) >= 2 and args[0] == "enable":

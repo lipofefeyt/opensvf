@@ -27,6 +27,10 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 - **Added:** TM(1,2) failure code `0x0008` ("busy: TC queue full") in
   `S1_FAILURE_CODES`, so the console and link health name it. openobsw sends
   it when its FreeRTOS TC queue is full (openobsw#152).
+- **Fixed:** `svf console`'s `obt` command sent TC(9,128) with the 4 bytes
+  of seconds only. openobsw needs 6: up to v0.21 it read the packet CRC as
+  the missing fine time, and since openobsw#176 it rejects the TC with
+  `0x0005`. The command now sends the fine time too, so `obt 1000.5` works.
 - **Fixed:** `svf console -c` and `--script` printed the closing `status`
   twice when the script ended with `status` (#229).
 - **Changed:** the stub OBC reports openobsw's event IDs: mode transitions
