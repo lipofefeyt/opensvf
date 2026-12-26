@@ -1,4 +1,6 @@
 """Shim  -  logic lives in svf.tools.checkcons (installed via pip)."""
+import sys
+
 from svf.tools.checkcons import *  # noqa: F401, F403
 from svf.tools.checkcons import (  # noqa: F401
     main,
@@ -9,4 +11,4 @@ from svf.tools.checkcons import (  # noqa: F401
 )
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -6,6 +6,7 @@ Implements: SVF-DEV-154
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -212,3 +213,14 @@ def test_known_gap_port_is_not_an_error() -> None:
     assert not any("gps.position_x" in e for e in errors), (
         f"Known gap port 'gps.position_x' must not produce an error: {errors}"
     )
+
+
+# ── Exit code of the tools/ wrapper ───────────────────────────────────────────
+
+@pytest.mark.requirement("SVF-DEV-154")
+def test_wrapper_passes_on_the_exit_code(tmp_path: Path) -> None:
+    """The checkcons alias runs the wrapper; it exited 0 whatever was found."""
+    run = subprocess.run([sys.executable, str(_TOOL_PATH), "--svf", str(tmp_path)],
+                         capture_output=True, text=True, timeout=60)
+    assert "src/svf not found" in run.stderr
+    assert run.returncode == 2

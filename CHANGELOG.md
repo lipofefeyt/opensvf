@@ -33,6 +33,10 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   `0x0005`. The command now sends the fine time too, so `obt 1000.5` works.
 - **Fixed:** `svf console -c` and `--script` printed the closing `status`
   twice when the script ended with `status` (#229).
+- **Fixed:** the `checkcons` and `checkcons-full` aliases exited 0 even when
+  the check reported errors, because `tools/srdb_consistency_check.py`
+  dropped the exit code. `python -m svf.tools.checkcons`, which CI runs, was
+  not affected.
 - **Changed:** the stub OBC reports openobsw's event IDs: mode transitions
   as `0x0002`, `0x0004`, `0x0005` (before, `0x0010` + mode) and a watchdog
   reset as `0x0010` `watchdog_expiry` then `0x0002`; its watchdog warning is
