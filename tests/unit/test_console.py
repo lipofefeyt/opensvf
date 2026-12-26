@@ -47,6 +47,18 @@ def test_param_set_sends_tc20_1_with_be_float() -> None:
 
 
 @pytest.mark.requirement("SVF-DEV-215")
+@pytest.mark.parametrize("line, data", [
+    ("obt 1000", struct.pack(">IH", 1000, 0)),
+    ("obt 1000.5", struct.pack(">IH", 1000, 0x8000)),
+])
+def test_obt_sends_coarse_and_fine_time(line: str, data: bytes) -> None:
+    """openobsw rejects TC(9,128) with less than 6 bytes since openobsw#176."""
+    console, adapter, _, _ = _console()
+    console.execute(line)
+    assert _queued(adapter) == [(9, 128, data)]
+
+
+@pytest.mark.requirement("SVF-DEV-215")
 def test_rejection_is_named_and_tied_to_the_sent_tc() -> None:
     console, adapter, _, _ = _console()
     seq = console.send_tc(20, 1, b"\x20\xa0\x46\x9c\x40\x00")
