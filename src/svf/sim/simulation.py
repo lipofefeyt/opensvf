@@ -415,7 +415,8 @@ class SimulationMaster:
                 model.teardown()
             except Exception as e:
                 logger.warning(f"Error during teardown of '{model.model_id}': {e}")
-        # Explicitly close DDS sync protocol to prevent double-linked list crash
+        # Close the sync protocol. DdsSyncProtocol deletes no DDS entity here:
+        # deleting them mid-session corrupts the heap (SVF-DEV-236).
         if hasattr(self._sync_protocol, "close"):
             try:
                 self._sync_protocol.close()

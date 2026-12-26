@@ -78,7 +78,7 @@ pytest collects test
     → test function executes (observables poll ParameterStore)
     → test function returns
         → SimulationMaster torn down
-        → DDS participant closed explicitly (via DdsSyncProtocol.close())
+        → DdsSyncProtocol.close() (deletes no DDS entity, see below)
         → verdict recorded
 ```
 
@@ -162,9 +162,7 @@ pytest tests/ -n 4 --dist=worksteal
 
 `Mark` objects are not serialised across xdist worker processes. The plugin collects requirement IDs from `item.user_properties` (strings) rather than from `item.own_markers` directly, avoiding the `execnet` serialisation error.
 
-Each worker process runs its own DDS participant. DDS participants are explicitly closed via `DdsSyncProtocol.close()` in `SimulationMaster._teardown()`  -  no reliance on garbage collection.
-
-Worker processes run a final `gc.collect()` in `pytest_sessionfinish` as belt-and-suspenders cleanup.
+Each worker process runs its own DDS participants. No DDS entity is deleted while a session runs: with CycloneDDS 11.0.1, deleting participants or their entities mid-session corrupts the heap and the process aborts at exit. The plugin holds every participant a `DdsSyncProtocol` uses until `pytest_sessionfinish`, which releases them and runs `gc.collect()` while the interpreter still runs.
 
 ### Performance
 
