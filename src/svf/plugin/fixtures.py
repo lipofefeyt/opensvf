@@ -144,7 +144,10 @@ def _dds_teardown() -> Generator[None, None, None]:
 
 @pytest.fixture
 def svf_participant() -> DomainParticipant:
-    """Shared DDS domain participant for a test session."""
+    """
+    DDS domain participant for one test. It is not deleted after the test:
+    the plugin holds it until the session ends (SVF-DEV-236).
+    """
     return DomainParticipant()
 
 
