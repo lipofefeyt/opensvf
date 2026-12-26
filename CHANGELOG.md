@@ -6,6 +6,13 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## Unreleased
 
+- **Added:** the OBC adapter accepts wire protocol v5 as well as v4. v5
+  (openobsw#182) appends the thruster force to the actuator frame (41 bytes
+  instead of 29); the adapter decodes it but does not feed it to the
+  dynamics yet (#248). An actuator frame of any other length is now dropped
+  with a warning; before, only shorter ones were. `checkcons --obsw` accepts
+  either frame, and `docs/compatibility.yaml` takes a list of versions
+  (#249, SVF-DEV-238).
 - **Changed:** pinned to openobsw v0.21: no wire protocol or SRDB change;
   TM packet sequence counts are now one sequence per TM store, in downlink
   order (openobsw#151). Nothing in opensvf checked them per service. L3 and

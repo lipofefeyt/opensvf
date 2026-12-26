@@ -4,12 +4,13 @@
 # .openobsw-version or the adapter's wire protocol constants, so a release
 # PR must add its row here. When the pin moves between releases, an
 # "unreleased" first row describes main instead; the release PR renames it.
+# wire_protocol is one version, or the list of versions the adapter accepts.
 releases:
   - opensvf: unreleased
     openobsw: v0.21
-    wire_protocol: 4
+    wire_protocol: [4, 5]
     sensor_frame_bytes: 50
-    notes: "openobsw v0.21: one TM packet sequence count per store (openobsw#151); no wire protocol or SRDB change"
+    notes: "openobsw v0.21: one TM packet sequence count per store (openobsw#151); no wire protocol or SRDB change. Also accepts wire protocol v5 (openobsw#182)"
   - opensvf: "1.4.0"
     openobsw: v0.20
     wire_protocol: 4

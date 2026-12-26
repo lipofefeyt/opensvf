@@ -80,7 +80,7 @@ from typing import Any
 # ──────────────────────────────────────────────────────────────────────────────
 
 # obsw_sensor_frame_t field → ParameterStore key read in _send_sensor_frame()
-# Format: "<3fB4fB3fBfhB"  (wire protocol v4, 50 bytes, little-endian packed)
+# Format: "<3fB4fB3fBfhB"  (wire protocol v4 and v5, 50 bytes, little-endian packed)
 SENSOR_FRAME_FIELD_TO_SVF_PORT: dict[str, str] = {
     "mag_x":     "aocs.mag.field_x",
     "mag_y":     "aocs.mag.field_y",
@@ -101,7 +101,8 @@ SENSOR_FRAME_FIELD_TO_SVF_PORT: dict[str, str] = {
 }
 
 # obsw_actuator_frame_t field → CommandStore key injected in _parse_actuator()
-# Format: "<6fBf"  (29 bytes, little-endian packed)
+# Format: "<6fBf3f"  (wire protocol v5, 41 bytes, little-endian packed);
+# v4 ends after sim_time (29 bytes).
 ACTUATOR_FRAME_FIELD_TO_CMDSTORE_KEY: dict[str, str] = {
     "mtq_dipole_x": "aocs.mtq.dipole_x",
     "mtq_dipole_y": "aocs.mtq.dipole_y",
@@ -111,15 +112,22 @@ ACTUATOR_FRAME_FIELD_TO_CMDSTORE_KEY: dict[str, str] = {
     "rw_torque_z":  "aocs.rw3.torque_cmd",
     "controller":   "<controller_byte>",      # internal, not injected as float
     "sim_time":     "<sim_time_t_arg>",       # passed as t= argument
+    "thrust_x":     "<thrust_unused>",        # decoded only, until opensvf#248
+    "thrust_y":     "<thrust_unused>",
+    "thrust_z":     "<thrust_unused>",
 }
+
+# Fields wire protocol v5 added. An openobsw that speaks v4 has none of them;
+# one that has only some of them matches no version (SVF-DEV-238).
+ACTUATOR_V5_FIELDS = ("thrust_x", "thrust_y", "thrust_z")
 
 # Expected struct sizes
 # Sizes are fixed by openobsw sim/sensor_inject.h (_Static_assert there);
 # deriving them from the format strings would make the check vacuous.
 _SENSOR_FMT            = "<3fB4fB3fBfhB"
-_ACTUATOR_FMT          = "<6fBf"
-EXPECTED_SENSOR_SIZE   = 50  # wire protocol v4 (openobsw v0.19)
-EXPECTED_ACTUATOR_SIZE = 29
+_ACTUATOR_FMT          = "<6fBf3f"
+EXPECTED_SENSOR_SIZE   = 50  # wire protocol v4 (openobsw v0.19) and v5
+EXPECTED_ACTUATOR_SIZE = 41  # wire protocol v5 (openobsw#182); v4 has 29
 
 # Sensor model output ports  -  what each model declares as OUT ports.
 # Verified against the actual PortDefinition() calls in each model file.
@@ -220,7 +228,7 @@ def check_struct_sizes(result: CheckResult) -> None:
     """
     Verify Python struct format strings produce the correct sizes.
 
-    obsw_sensor_frame_t layout (wire protocol v4, 50 bytes, #pragma pack(push,1)):
+    obsw_sensor_frame_t layout (wire protocol v4 and v5, 50 bytes, #pragma pack(push,1)):
       float mag_x, mag_y, mag_z       → 12
       uint8_t mag_valid               →  1
       float st_q_w, st_q_x, st_q_y, st_q_z → 16
@@ -232,12 +240,13 @@ def check_struct_sizes(result: CheckResult) -> None:
       uint8_t thermal_valid           →  1
       Total                           → 50
 
-    obsw_actuator_frame_t layout (29 bytes):
+    obsw_actuator_frame_t layout (wire protocol v5, 41 bytes):
       float mtq_dipole_x/y/z          → 12
       float rw_torque_x/y/z           → 12
       uint8_t controller              →  1
       float sim_time                  →  4
-      Total                           → 29
+      float thrust_x/y/z              → 12  (not in v4: 29 bytes)
+      Total                           → 41
 
     If the C struct gains a new field (e.g. CSS sun vector for ZynqMP),
     the Python format string in obc_emulator.py must be updated to match.
@@ -506,7 +515,13 @@ def check_wire_protocol_c_side(
             f"[WIRE/C] obsw_actuator_frame_t found in {actuator_src}: "
             f"{sorted(actuator_fields)}"
         )
+        v4 = not any(f in actuator_fields for f in ACTUATOR_V5_FIELDS)
+        if v4:
+            result.note("[WIRE/C] obsw_actuator_frame_t has no thrust fields: "
+                        "wire protocol v4")
         for c_field in ACTUATOR_FRAME_FIELD_TO_CMDSTORE_KEY:
+            if v4 and c_field in ACTUATOR_V5_FIELDS:
+                continue
             if c_field not in actuator_fields:
                 result.error(
                     f"[WIRE/C] C field '{c_field}' in mapping table "
@@ -1520,7 +1535,7 @@ UNRELEASED = "unreleased"
 def current_compatibility(svf_root: Path) -> dict[str, Any]:
     """
     What this checkout is compatible with, read from the sources: the
-    pyproject version, the openobsw pin, and the wire protocol version and
+    pyproject version, the openobsw pin, and the wire protocol versions and
     sensor frame size of OBCEmulatorAdapter. tools/gen_docs.py builds the
     compatibility page from the same values.
     """
@@ -1536,9 +1551,21 @@ def current_compatibility(svf_root: Path) -> dict[str, Any]:
     return {
         "opensvf": version.group(1) if version else "",
         "openobsw": (svf_root / ".openobsw-version").read_text().strip(),
-        "wire_protocol": obc_emulator.WIRE_PROTOCOL_VERSION,
+        "wire_protocol": list(obc_emulator.SUPPORTED_WIRE_PROTOCOLS),
         "sensor_frame_bytes": obc_emulator._SENSOR_LEN,
     }
+
+
+def wire_protocol_versions(value: Any) -> list[int]:
+    """``wire_protocol`` of a compatibility.yaml row: one version or a list."""
+    if value is None:
+        return []
+    return list(value) if isinstance(value, list) else [value]
+
+
+def wire_protocol_label(value: Any) -> str:
+    """``4`` as "v4", ``[4, 5]`` as "v4, v5", no value as ""."""
+    return ", ".join(f"v{v}" for v in wire_protocol_versions(value))
 
 
 def compatibility_mismatches(svf_root: Path, cur: dict[str, Any]) -> list[str]:
@@ -1574,22 +1601,26 @@ def compatibility_mismatches(svf_root: Path, cur: dict[str, Any]) -> list[str]:
     if target is not None:
         label = UNRELEASED if unreleased else cur["opensvf"]
         for key in ("openobsw", "wire_protocol", "sensor_frame_bytes"):
-            if target.get(key) != cur[key]:
+            found, wanted = target.get(key), cur[key]
+            if key == "wire_protocol":
+                found, wanted = wire_protocol_versions(found), wire_protocol_versions(wanted)
+            if found != wanted:
                 out.append(
                     f"docs/compatibility.yaml opensvf {label}: {key} is "
-                    f"{target.get(key)!r}, the code says {cur[key]!r}")
+                    f"{found!r}, the code says {wanted!r}")
 
     readme = (svf_root / "README.md").read_text(encoding="utf-8")
-    m = re.search(r"^\| openobsw \| (\S+) .*wire protocol v(\d+)", readme, re.M)
+    m = re.search(r"^\| openobsw \| (\S+) .*wire protocol (v\d+(?:, v\d+)*)", readme, re.M)
     if m is None:
         out.append("README.md compatibility table has no openobsw row")
     else:
         if m.group(1) != cur["openobsw"]:
             out.append(f"README.md compatibility table names openobsw "
                        f"{m.group(1)}, .openobsw-version is {cur['openobsw']}")
-        if int(m.group(2)) != cur["wire_protocol"]:
+        spoken = wire_protocol_label(cur["wire_protocol"])
+        if m.group(2) != spoken:
             out.append(f"README.md compatibility table names wire protocol "
-                       f"v{m.group(2)}, the adapter speaks v{cur['wire_protocol']}")
+                       f"{m.group(2)}, the adapter speaks {spoken}")
     m = re.search(r"^\| opensvf \| v?(\S+) ", readme, re.M)
     if m is None or m.group(1) != cur["opensvf"]:
         found = m.group(1) if m else "no row"

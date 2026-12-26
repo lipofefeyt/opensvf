@@ -85,7 +85,7 @@ def _current() -> dict[str, Any]:
 
 
 def gen_compatibility() -> dict[str, str]:
-    from svf.tools.checkcons import UNRELEASED
+    from svf.tools.checkcons import UNRELEASED, wire_protocol_label
     cur = _current()
     releases = yaml.safe_load(
         (REPO / "docs" / "compatibility.yaml").read_text())["releases"]
@@ -97,7 +97,7 @@ def gen_compatibility() -> dict[str, str]:
         ["", "This version"],
         [["opensvf", version],
          ["openobsw (pinned in `.openobsw-version`)", f"`{cur['openobsw']}`"],
-         ["Wire protocol", f"v{cur['wire_protocol']}"],
+         ["Wire protocol", wire_protocol_label(cur["wire_protocol"])],
          ["Sensor frame (type `0x02`)", f"{cur['sensor_frame_bytes']} bytes"],
          ["Python", f"`{cur['python']}`; CI runs {cur['python_ci']}"]])
 
@@ -107,7 +107,7 @@ def gen_compatibility() -> dict[str, str]:
         raise CheckError("; ".join(problems))
     rows =[[r["opensvf"],
              f"`{r['openobsw']}`" if r.get("openobsw") else "not pinned",
-             f"v{r['wire_protocol']}" if r.get("wire_protocol") else "",
+             wire_protocol_label(r.get("wire_protocol")),
              f"{r['sensor_frame_bytes']} B" if r.get("sensor_frame_bytes") else "",
              r.get("notes", "")]
             for r in releases]
@@ -319,8 +319,9 @@ def gen_icd() -> dict[str, str]:
         f"and the ZynqMP UART. Its "
         f"[integration guide]({base}integration-guide/#adding-the-wire-protocol-to-another-obsw) "
         f"shows the main loop.\n")
+    versions = emu.SUPPORTED_WIRE_PROTOCOLS
     banner = ("```text\n[OBSW] Host sim started "
-              f"(wire protocol v{emu.WIRE_PROTOCOL_VERSION}).\n```\n")
+              f"(wire protocol v{versions[0]}).\n```\n")
 
     names = {MODE_STANDBY: "STANDBY", MODE_SAFE: "SAFE", MODE_NOMINAL: "NOMINAL"}
     adapter = emu.OBCEmulatorAdapter(sim_path=None, sync_protocol=MagicMock(),

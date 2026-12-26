@@ -5,7 +5,7 @@ check [3/10] reading the frame structs from sim/sensor_inject.h only.
 The opensvf and openobsw sides are written to tmp_path, so no openobsw
 checkout is needed.
 
-Implements: SVF-DEV-221, SVF-DEV-237
+Implements: SVF-DEV-221, SVF-DEV-237, SVF-DEV-238
 """
 from __future__ import annotations
 
@@ -17,33 +17,36 @@ import yaml
 from svf.models.dhs import obc_emulator
 from svf.tools.checkcons import (
     ACTUATOR_FRAME_FIELD_TO_CMDSTORE_KEY,
+    ACTUATOR_V5_FIELDS,
     SENSOR_FRAME_FIELD_TO_SVF_PORT,
     UNRELEASED,
     CheckResult,
     check_compatibility_pin,
     check_wire_protocol_c_side,
+    wire_protocol_label,
 )
 
 _PIN = "v0.20"
 _VERSION = "9.9.9"
+_WIRE = list(obc_emulator.SUPPORTED_WIRE_PROTOCOLS)
 
 
 def _svf(tmp_path: Path, *, yaml_pin: str = _PIN, readme_pin: str = _PIN,
-         readme_wire: int = obc_emulator.WIRE_PROTOCOL_VERSION,
-         pin: str = _PIN) -> Path:
+         readme_wire: str = wire_protocol_label(_WIRE),
+         pin: str = _PIN, yaml_wire: int | list[int] = _WIRE) -> Path:
     root = tmp_path / "opensvf"
     (root / "docs").mkdir(parents=True)
     (root / "pyproject.toml").write_text(f'[project]\nversion = "{_VERSION}"\n')
     (root / ".openobsw-version").write_text(pin + "\n")
     (root / "docs" / "compatibility.yaml").write_text(yaml.safe_dump({"releases": [{
         "opensvf": _VERSION, "openobsw": yaml_pin,
-        "wire_protocol": obc_emulator.WIRE_PROTOCOL_VERSION,
+        "wire_protocol": yaml_wire,
         "sensor_frame_bytes": obc_emulator._SENSOR_LEN}]}))
     (root / "README.md").write_text(
         "| Package | Version | Notes |\n|---|---|---|\n"
         f"| opensvf | v{_VERSION} | Python 3.12 |\n"
         f"| openobsw | {readme_pin} (pinned in `.openobsw-version`) | "
-        f"C11, wire protocol v{readme_wire} |\n")
+        f"C11, wire protocol {readme_wire} |\n")
     return root
 
 
@@ -75,9 +78,18 @@ def test_missing_compatibility_row_is_an_error(tmp_path: Path) -> None:
 
 @pytest.mark.requirement("SVF-DEV-221")
 def test_readme_disagreeing_with_pin_or_protocol_is_an_error(tmp_path: Path) -> None:
-    errors = _errors(_svf(tmp_path, readme_pin="v0.18", readme_wire=3))
+    errors = _errors(_svf(tmp_path, readme_pin="v0.18", readme_wire="v3"))
     assert any("README.md" in e and "v0.18" in e for e in errors)
     assert any("README.md" in e and "wire protocol v3" in e for e in errors)
+
+
+@pytest.mark.requirement("SVF-DEV-238")
+def test_naming_only_one_supported_protocol_is_an_error(tmp_path: Path) -> None:
+    """Row and README must name every version the adapter accepts."""
+    errors = _errors(_svf(tmp_path, yaml_wire=4, readme_wire="v4"))
+    assert len(errors) == 2
+    assert any("compatibility.yaml" in e and "wire_protocol is [4]" in e for e in errors)
+    assert any("README.md" in e and "adapter speaks v4, v5" in e for e in errors)
 
 
 @pytest.mark.requirement("SVF-DEV-221")
@@ -91,7 +103,7 @@ def _with_unreleased(root: Path, pin: str, first: bool = True) -> Path:
     path = root / "docs" / "compatibility.yaml"
     releases = yaml.safe_load(path.read_text())["releases"]
     row = {"opensvf": UNRELEASED, "openobsw": pin,
-           "wire_protocol": obc_emulator.WIRE_PROTOCOL_VERSION,
+           "wire_protocol": _WIRE,
            "sensor_frame_bytes": obc_emulator._SENSOR_LEN}
     releases = [row] + releases if first else releases + [row]
     path.write_text(yaml.safe_dump({"releases": releases}))
@@ -138,11 +150,12 @@ def _struct(name: str, fields: list[str]) -> str:
     return f"typedef struct {{\n{body}\n}} {name};\n"
 
 
-def _obsw(tmp_path: Path, canonical: bool = True) -> Path:
+def _obsw(tmp_path: Path, canonical: bool = True,
+          without: tuple[str, ...] = ()) -> Path:
     """An openobsw tree whose non-canonical frame copy has a renamed field."""
     root = tmp_path / "openobsw"
     sensor = list(SENSOR_FRAME_FIELD_TO_SVF_PORT)
-    actuator = list(ACTUATOR_FRAME_FIELD_TO_CMDSTORE_KEY)
+    actuator = [f for f in ACTUATOR_FRAME_FIELD_TO_CMDSTORE_KEY if f not in without]
     stale = root / "contrib" / "svf_protocol" / "obsw_svf_protocol.h"
     stale.parent.mkdir(parents=True)
     stale.write_text(_struct("obsw_sensor_frame_t", ["renamed"] + sensor[1:])
@@ -169,3 +182,18 @@ def test_missing_sensor_inject_h_warns_instead_of_reading_a_copy(tmp_path: Path)
     check_wire_protocol_c_side(_obsw(tmp_path, canonical=False), result)
     assert result.errors == []
     assert any("sensor_inject.h not found" in w for w in result.warnings)
+
+
+@pytest.mark.requirement("SVF-DEV-238")
+def test_v4_actuator_frame_without_thrust_is_accepted(tmp_path: Path) -> None:
+    result = CheckResult()
+    check_wire_protocol_c_side(_obsw(tmp_path, without=ACTUATOR_V5_FIELDS), result)
+    assert result.errors == [] and result.warnings == []
+    assert any("wire protocol v4" in n for n in result.info)
+
+
+@pytest.mark.requirement("SVF-DEV-238")
+def test_actuator_frame_with_part_of_the_thrust_is_an_error(tmp_path: Path) -> None:
+    result = CheckResult()
+    check_wire_protocol_c_side(_obsw(tmp_path, without=("thrust_y",)), result)
+    assert len(result.errors) == 1 and "'thrust_y'" in result.errors[0]

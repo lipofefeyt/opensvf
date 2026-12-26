@@ -6,7 +6,7 @@ Extended pipe protocol with type-prefixed frames:
   Type 0x01  -  TC uplink:       [0x01][uint16 BE length][PUS-C TC space packet]
   Type 0x02  -  Sensor injection: [0x02][uint16 BE length][obsw_sensor_frame_t]
 
-obsw_sensor_frame_t (wire protocol v4, packed, little-endian):
+obsw_sensor_frame_t (wire protocol v4 and v5, packed, little-endian):
   float mag_x, mag_y, mag_z; uint8_t mag_valid;
   float st_q_w, st_q_x, st_q_y, st_q_z; uint8_t st_valid;
   float gyro_x, gyro_y, gyro_z; uint8_t gyro_valid;
@@ -17,7 +17,7 @@ obsw_sim stdout (unchanged):
   [uint16 BE length][TM packet bytes] ... [0xFF sync]
 
 Implements: SVF-DEV-029, SVF-DEV-034, SVF-DEV-037, SVF-DEV-169, SVF-DEV-217,
-            SVF-DEV-219
+            SVF-DEV-219, SVF-DEV-238
 """
 
 from __future__ import annotations
@@ -162,17 +162,27 @@ FRAME_SENSOR = 0x02
 FRAME_ACTUATOR = 0x03
 FRAME_TM = 0x04
 
-# Wire protocol version this adapter speaks (openobsw v0.19 and later).
-WIRE_PROTOCOL_VERSION = 4
+# Wire protocol versions this adapter speaks, oldest first (SVF-DEV-238). They
+# differ only in the actuator frame: v5 (openobsw#182) appends the thruster
+# force to the v4 frame (openobsw v0.19 and later).
+SUPPORTED_WIRE_PROTOCOLS = (4, 5)
 _BANNER_RE = re.compile(r"wire protocol v(\d+)")
 
 # obsw_sensor_frame_t: 3f+B + 4f+B + 3f+B + f + h+B = 50 bytes (little-endian, packed)
-# obsw_actuator_frame_t: 3f + 3f + B + f = 29 bytes (little-endian, packed)
+# obsw_actuator_frame_t (little-endian, packed):
+#   v4: 3f + 3f + B + f      = 29 bytes
+#   v5: 3f + 3f + B + f + 3f = 41 bytes
 _SENSOR_FMT = "<3fB4fB3fBfhB"
 _SENSOR_LEN = struct.calcsize(_SENSOR_FMT)
 _ACTUATOR_FMT = "<6fBf"
 _ACTUATOR_LEN = struct.calcsize(_ACTUATOR_FMT)
+_ACTUATOR_V5_FMT = _ACTUATOR_FMT + "3f"
+_ACTUATOR_V5_LEN = struct.calcsize(_ACTUATOR_V5_FMT)
 _INT16_MIN, _INT16_MAX = -32768, 32767
+
+
+def _supported_wire_protocols() -> str:
+    return "wire protocol " + " or ".join(f"v{v}" for v in SUPPORTED_WIRE_PROTOCOLS)
 
 
 class OBCEmulatorAdapter(HilAdapter):
@@ -180,7 +190,7 @@ class OBCEmulatorAdapter(HilAdapter):
     Drop-in replacement for ``ObcStub`` using a real openobsw binary.
 
     Connects to ``obsw_sim`` (or a Renode ZynqMP emulation) and drives it
-    through the SVF wire protocol v4. Each simulation tick:
+    through the SVF wire protocol, v4 or v5. Each simulation tick:
 
     1. Packs sensor values from ``ParameterStore`` into ``obsw_sensor_frame_t``
        and sends it as a type-0x02 frame.
@@ -204,7 +214,7 @@ class OBCEmulatorAdapter(HilAdapter):
     flight software that appends a CRC-16 to every TM packet.
 
     Implements: SVF-DEV-029, SVF-DEV-034, SVF-DEV-037, SVF-DEV-205, SVF-DEV-208,
-                SVF-DEV-219
+                SVF-DEV-219, SVF-DEV-238
     """
 
     def __init__(
@@ -255,6 +265,12 @@ class OBCEmulatorAdapter(HilAdapter):
         # simulation thread talks to the binary (SVF-DEV-208).
         self._tc_queue:   list[bytes] = []
         self._link        = LinkHealth()
+        # Version named by the start-up banner; None without one (socket and
+        # serial modes never see it).
+        self.wire_protocol: Optional[int] = None
+        # Thruster force of the last actuator frame, body frame [N]; zero from
+        # a v4 frame. Decoded only: opensvf#248 feeds it to the dynamics.
+        self.thrust: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self._tc_lock     = threading.Lock()
         # openobsw TM packets carry no Packet Error Control field.
         self._tm_pec      = tm_pec
@@ -598,30 +614,32 @@ class OBCEmulatorAdapter(HilAdapter):
 
     def _check_wire_protocol(self, banner: list[str]) -> None:
         """
-        Refuse an obsw_sim that does not speak wire protocol v4.
+        Refuse an obsw_sim that speaks no wire protocol in
+        SUPPORTED_WIRE_PROTOCOLS, and record the version it named.
 
         openobsw v0.19 and later print ``Host sim started (wire protocol v4).``
         Older binaries print another protocol (v0.18: ``type-frame protocol
         v2``) and expect a 47-byte sensor frame. Without a start-up banner
         the version cannot be checked and a warning is logged.
 
-        Implements: SVF-DEV-219
+        Implements: SVF-DEV-219, SVF-DEV-238
         """
         for line in banner:
             if "Host sim started" not in line:
                 continue
             m = _BANNER_RE.search(line)
             version = int(m.group(1)) if m else None
-            if version != WIRE_PROTOCOL_VERSION:
+            if version not in SUPPORTED_WIRE_PROTOCOLS:
                 spoken = (f"wire protocol v{version}" if version is not None
                           else "an older wire protocol")
                 raise RuntimeError(
-                    f"obsw_sim speaks {spoken} ({line.strip()!r}); opensvf sends "
-                    f"v{WIRE_PROTOCOL_VERSION} frames (openobsw v0.19 or later)")
+                    f"obsw_sim speaks {spoken} ({line.strip()!r}); opensvf speaks "
+                    f"{_supported_wire_protocols()} (openobsw v0.19 or later)")
+            self.wire_protocol = version
             return
         logger.warning(
             "[obc-emu] no obsw_sim start-up banner: wire protocol version "
-            f"not checked, v{WIRE_PROTOCOL_VERSION} assumed")
+            f"not checked, {_supported_wire_protocols()} assumed")
 
     def teardown(self) -> None:
         self._alive = False
@@ -927,13 +945,25 @@ class OBCEmulatorAdapter(HilAdapter):
             return chunk[0]
 
     def _parse_actuator(self, body: bytes) -> None:
-        """Parse type-0x03 actuator frame and inject into ParameterStore."""
-        if len(body) < _ACTUATOR_LEN:
-            logger.warning(f"[obc-emu] Actuator frame too short: {len(body)}")
+        """
+        Parse a type-0x03 actuator frame and inject it into the CommandStore.
+
+        The length tells the version: 29 bytes is v4, 41 bytes is v5 with the
+        thruster force. A frame of any other length is dropped with a warning.
+        """
+        if len(body) not in (_ACTUATOR_LEN, _ACTUATOR_V5_LEN):
+            logger.warning(
+                f"[obc-emu] Actuator frame of {len(body)} bytes dropped: expected "
+                f"{_ACTUATOR_LEN} (v4) or {_ACTUATOR_V5_LEN} (v5)")
             return
         (mtq_x, mtq_y, mtq_z,
          rw_x,  rw_y,  rw_z,
          controller, sim_time) = struct.unpack_from(_ACTUATOR_FMT, body)
+        if len(body) == _ACTUATOR_V5_LEN:
+            thrust_x, thrust_y, thrust_z = struct.unpack_from("<3f", body, _ACTUATOR_LEN)
+            self.thrust = (thrust_x, thrust_y, thrust_z)
+        else:
+            self.thrust = (0.0, 0.0, 0.0)
 
         # Which control law the flight software ran: 0 = B-dot, 1 = ADCS PD.
         if self._store is not None:

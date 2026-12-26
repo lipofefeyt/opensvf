@@ -747,3 +747,26 @@ def test_mysat1_hil_magnetometer_reaches_the_flight_software() -> None:
         "no actuator frame from obsw_sim"
     assert any(d is not None and abs(d.value) > 0.0 for d in dipoles), \
         "obsw_sim b-dot commanded zero dipoles: no valid magnetometer data"
+
+
+# ── Wire protocol v5 thruster force (SVF-DEV-238) ───────────────────────────
+
+@pytest.mark.requirement("SVF-DEV-238")
+def test_commanded_burn_arrives_in_the_v5_actuator_frame(obsw: ObswHarness) -> None:
+    """TC(8,1) function 5 burns for 1 s; the force is zero before and after."""
+    if obsw.adapter.wire_protocol != 5:
+        pytest.skip(f"obsw_sim speaks wire protocol v{obsw.adapter.wire_protocol}: "
+                    "no thruster force in the actuator frame")
+    _nominal_at_obt(obsw, 100)
+    assert obsw.adapter.thrust == (0.0, 0.0, 0.0)
+
+    start_burn = 5                                 # duration [s], force xyz [N]
+    obsw.tc(8, 1, struct.pack(">HB4f", start_burn, 16, 1.0, 0.5, -0.25, 0.125))
+    forces = []
+    for _ in range(20):
+        obsw.run(1)
+        forces.append(obsw.adapter.thrust)
+    assert (0.5, -0.25, 0.125) in forces, f"no burn: {forces}"
+    impulse = [sum(f[axis] for f in forces) * DT for axis in range(3)]
+    assert impulse == pytest.approx([0.5, -0.25, 0.125], rel=1e-3)
+    assert forces[-1] == (0.0, 0.0, 0.0), "burn did not end"
