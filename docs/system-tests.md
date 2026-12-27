@@ -54,6 +54,20 @@ Under Renode the target can run slower than real time (an STM32H750 at about
 sync timeout count wall-clock time. Measure from packet OBT where it
 matters; see [known limits](known-limits.md).
 
+## Used outside opensvf
+
+The [spacecraft recovery evidence PoC](https://github.com/OrbitFabric/spacecraft-recovery-evidence-poc)
+drives `obsw_sim` through the thermal harness of
+`tests/system/test_obsw_alignment.py`. It imports `ThermalHarness`,
+`_s1_failures`, `DT`, `OBC_TEMPERATURE_PARAM`, `HARD_LIMIT_RAW`,
+`FAULT_RAW`, `TEMPERATURE_SOFT_LIMIT`, `TEMPERATURE_HARD_LIMIT`,
+`SAFE_MODE_ENTRY`, `NOMINAL_ENTRY` and `SEVERITY_HIGH` from it, reads the
+adapter's private `_store`, and uses `MODE_NOMINAL`, `MODE_SAFE`,
+`NOMINAL_RAW` and `PusService12` from the package. These are not public
+API, but they stay as they are: `tests/unit/test_poc_dependency.py` fails
+when one is renamed or changes value. Change one only together with a note
+to that project.
+
 ## Writing a system test
 
 A test against flight software must show something about the flight
