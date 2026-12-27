@@ -252,23 +252,28 @@ checkcov   # cross-references BASELINED requirements vs traceability matrix
 
 ## Session Teardown
 
-DDS lifecycle is managed explicitly  -  no reliance on garbage collection:
+No DDS entity is deleted while a session runs. With CycloneDDS 11.0.1,
+deleting participants or their entities mid-session corrupts the heap and
+the process aborts at exit (#244), so opensvf keeps them until the session
+ends (SVF-DEV-236):
 
 ```python
 # SimulationMaster._teardown()
 for model in self._models:
     model.teardown()
-
-# Close DDS explicitly  -  prevents corrupted double-linked list crash
+# DdsSyncProtocol.close() only marks the protocol closed; it deletes nothing
 if hasattr(self._sync_protocol, "close"):
     self._sync_protocol.close()
 ```
 
-`conftest.py` adds a final GC sweep as a fallback:
+The plugin holds every participant a `DdsSyncProtocol` uses. At the end of
+the session it releases them and collects them while the interpreter still
+runs, not during shutdown:
 
 ```python
 def pytest_sessionfinish(session, exitstatus):
     import gc
+    _dds_participants.clear()
     gc.collect()
     gc.collect()
     gc.collect()

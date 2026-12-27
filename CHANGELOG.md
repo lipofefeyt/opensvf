@@ -6,6 +6,11 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## Unreleased
 
+- **Docs:** the known limit "the unit suite can abort at exit" is gone: its
+  cause was fixed (#215, SVF-DEV-235). The plugin page's session teardown
+  section now says what #243 made true: no DDS entity is deleted while a
+  session runs, and the plugin releases the participants when it ends
+  (SVF-DEV-236).
 - **Added:** a unit test keeps the names the OrbitFabric recovery-evidence
   PoC imports from `tests/system/test_obsw_alignment.py` and the OBC models
   (`ThermalHarness`, the thermal constants, `adapter._store`, ...); the

@@ -72,12 +72,6 @@ source of the list.
 - **TM listener exceptions are not caught.** An exception raised by a TM
   listener escapes the simulation tick that delivered the packet.
 
-## Development
-
-- **The unit suite can abort at exit.** Rarely, pytest finishes with every
-  test passed and then aborts with `corrupted double-linked list` while the
-  interpreter shuts down (issue #215). Rerun it.
-
 ## Releases before 1.4.0
 
 Versions before 1.4.0 have no versioned documentation. The `README.md`
