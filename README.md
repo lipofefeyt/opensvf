@@ -119,6 +119,7 @@ workspaces under `/workspace/`.
 | M76-M77 | `svf console`; OBSW communication health in every campaign result |
 | v1.3 | Recovery evidence with openobsw v0.19/v0.20 |
 | M78 (v1.4) | Documentation site: versioned Read the Docs site with openobsw v0.20, generated reference pages, cross-repo sync checks, known limits, data pack PDFs in CI |
+| v1.5 | Aligned with openobsw v0.21: wire protocol v5 accepted, reaction wheel torque in the dynamics, SRDB parameter IDs checked against openobsw |
 
 ### Planned
 
@@ -129,9 +130,9 @@ maintainer.
 
 | Release | Theme | Milestones |
 |---|---|---|
-| v1.5 (Q2 2027) | Second reference mission | M65 QUBIK (LSF PocketQube) feasibility spike; M66 QUBIK mission pack; M67 SatNOGS telemetry replay + model-vs-flight report; M56 post-hoc analysis tools; M72 SimLogger structured logging; M69 published Docker image |
-| v1.6 (Q3 2027) | Operations preparation | M70 SCOS-2000 MIB import/export (revives SVF-DEV-098); M64 PLUTO (ECSS-E-ST-70-32C) procedure subset; M58 live YAMCS dashboards; M71 pre-built YAMCS display pages; M53 PUS S2 + S14 |
-| v1.7 (Q4 2027) | Verification depth | M57 FDIR supervisor; M73 FaultPlan fault scheduler; M74 FDIR validation campaign; M55 soak + worst-case harness; M54 bus utilisation + WCET; M61 wire protocol fault injection; M62 DiscreteLine hard-line model |
+| v1.6 (Q2 2027) | Second reference mission | M65 QUBIK (LSF PocketQube) feasibility spike; M66 QUBIK mission pack; M67 SatNOGS telemetry replay + model-vs-flight report; M56 post-hoc analysis tools; M72 SimLogger structured logging; M69 published Docker image |
+| v1.7 (Q3 2027) | Operations preparation | M70 SCOS-2000 MIB import/export (revives SVF-DEV-098); M64 PLUTO (ECSS-E-ST-70-32C) procedure subset; M58 live YAMCS dashboards; M71 pre-built YAMCS display pages; M53 PUS S2 + S14 |
+| v1.8 (Q4 2027) | Verification depth | M57 FDIR supervisor; M73 FaultPlan fault scheduler; M74 FDIR validation campaign; M55 soak + worst-case harness; M54 bus utilisation + WCET; M61 wire protocol fault injection; M62 DiscreteLine hard-line model |
 | v2.0 (2028) | Interoperability | M68 real SMP runtime bridge; M75 FMU export of SimulationMaster; M60 orbital environment into opensvf-kde; M59 multi-spacecraft |
 
 The [changelog](CHANGELOG.md) lists what each release changed.

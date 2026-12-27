@@ -4,92 +4,107 @@
 Changes per release, newest first. Each version links its GitHub release,
 which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
-## Unreleased
+## [1.5.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.5.0) - 2026-12-27
 
-- **Docs:** the known limit "the unit suite can abort at exit" is gone: its
-  cause was fixed (#215, SVF-DEV-235). The plugin page's session teardown
-  section now says what #243 made true: no DDS entity is deleted while a
-  session runs, and the plugin releases the participants when it ends
-  (SVF-DEV-236).
-- **Added:** a unit test keeps the names the OrbitFabric recovery-evidence
-  PoC imports from `tests/system/test_obsw_alignment.py` and the OBC models
-  (`ThermalHarness`, the thermal constants, `adapter._store`, ...); the
-  system tests page lists them (SVF-DEV-239).
-- **Added:** the OBC adapter accepts wire protocol v5 as well as v4. v5
+Aligned with openobsw v0.21. The OBC adapter also accepts wire protocol v5,
+reaction wheel torque reaches the dynamics, and the SRDB's PUS parameter IDs
+are checked against openobsw.
+
+**Stub mode:** the stub OBC now reports openobsw's event IDs. A stub-mode
+procedure that checked the old IDs must use the new ones (see Changed).
+
+### Added
+
+- the OBC adapter accepts wire protocol v5 as well as v4. v5
   (openobsw#182) appends the thruster force to the actuator frame (41 bytes
   instead of 29); the adapter decodes it but does not feed it to the
   dynamics yet (#248). An actuator frame of any other length is now dropped
   with a warning; before, only shorter ones were. `checkcons --obsw` accepts
   either frame, and `docs/compatibility.yaml` takes a list of versions
   (#249, SVF-DEV-238).
-- **Changed:** pinned to openobsw v0.21: no wire protocol or SRDB change;
+- reaction wheel torque reaches the body. The wheel model outputs
+  its momentum and the torque it took; the dynamics model applies the
+  opposite torque for wheels `rw1`, `rw2`, `rw3` (body x, y, z). The
+  gyroscopic term of the wheel momentum is not applied yet (#227,
+  SVF-DEV-234).
+- the dynamics model takes its FMU from `fmu:` in
+  `spacecraft.yaml` (relative to that file) or `SVF_DYNAMICS_FMU`, so it runs
+  from `pip install opensvf`; `svf validate` reports a missing FMU
+  (#228, SVF-DEV-230).
+- the Python b-dot controller has openobsw's B-dot high-pass
+  filter (`hpf_tau`, `aocs.ctrl.bdot_hpf_tau`; off by default), and an L3
+  test checks it commands the same dipoles as `obsw_sim`, tick by tick
+  (#226, SVF-DEV-232).
+- TM(1,2) failure code `0x0008` ("busy: TC queue full") in
+  `S1_FAILURE_CODES`, so the console and link health name it. openobsw sends
+  it when its FreeRTOS TC queue is full (openobsw#152).
+- a unit test keeps the names the OrbitFabric recovery-evidence
+  PoC imports from `tests/system/test_obsw_alignment.py` and the OBC models
+  (`ThermalHarness`, the thermal constants, `adapter._store`, ...); the
+  system tests page lists them (SVF-DEV-239).
+
+### Changed
+
+- pinned to openobsw v0.21: no wire protocol or SRDB change;
   TM packet sequence counts are now one sequence per TM store, in downlink
   order (openobsw#151). Nothing in opensvf checked them per service. L3 and
   `checkcons --obsw` pass against v0.21. `docs/compatibility.yaml` takes an
   `unreleased` first row for a pin that moved since the last release, which
   `checkcons` and the compatibility page check instead of the released row
   (SVF-DEV-237).
-- **Fixed:** the warning for a TC burst over the openobsw FreeRTOS queue
-  depth said the OBSW may drop the extra TCs. Since openobsw#152, the OBSW
-  rejects each extra TC with TM(1,2) `0x0008`, and the warning, its comments
-  and SVF-DEV-176 now say that.
-- **Added:** TM(1,2) failure code `0x0008` ("busy: TC queue full") in
-  `S1_FAILURE_CODES`, so the console and link health name it. openobsw sends
-  it when its FreeRTOS TC queue is full (openobsw#152).
-- **Fixed:** `svf console`'s `obt` command sent TC(9,128) with the 4 bytes
-  of seconds only. openobsw needs 6: up to v0.21 it read the packet CRC as
-  the missing fine time, and since openobsw#176 it rejects the TC with
-  `0x0005`. The command now sends the fine time too, so `obt 1000.5` works.
-- **Fixed:** `svf console -c` and `--script` printed the closing `status`
-  twice when the script ended with `status` (#229).
-- **Fixed:** the `checkcons` and `checkcons-full` aliases exited 0 even when
-  the check reported errors, because `tools/srdb_consistency_check.py`
-  dropped the exit code. `python -m svf.tools.checkcons`, which CI runs, was
-  not affected.
-- **Changed:** the stub OBC reports openobsw's event IDs: mode transitions
+- the stub OBC reports openobsw's event IDs: mode transitions
   as `0x0002`, `0x0004`, `0x0005` (before, `0x0010` + mode) and a watchdog
   reset as `0x0010` `watchdog_expiry` then `0x0002`; its watchdog warning is
   now `0xF001` and PAYLOAD entry `0xF003`. A stub-mode procedure that checked
   the old IDs must use the new ones; `checkcons` check 8 now compares the
   stub's events with openobsw (#225, SVF-DEV-229).
-- **Added:** the dynamics model takes its FMU from `fmu:` in
-  `spacecraft.yaml` (relative to that file) or `SVF_DYNAMICS_FMU`, so it runs
-  from `pip install opensvf`; `svf validate` reports a missing FMU
-  (#228, SVF-DEV-230).
-- **Changed:** `freertos_hil_campaign.yaml` runs on `spacecraft_hil.yaml`
+- `freertos_hil_campaign.yaml` runs on `spacecraft_hil.yaml`
   (pipe mode, `bin/obsw_sim`) instead of the stub, and the L3 suite runs it
   (#230, SVF-DEV-231).
-- **Added:** the Python b-dot controller has openobsw's B-dot high-pass
-  filter (`hpf_tau`, `aocs.ctrl.bdot_hpf_tau`; off by default), and an L3
-  test checks it commands the same dipoles as `obsw_sim`, tick by tick
-  (#226, SVF-DEV-232).
-- **Fixed:** SRDB parameter IDs that openobsw gives other parameters. The
+- `DdsSyncProtocol.close()` no longer pretends to delete the
+  DDS participant (it called CycloneDDS's `_delete` without the handle and
+  ignored the error). Deleting DDS entities mid-session corrupts the heap
+  with CycloneDDS 11.0.1, so none is deleted while a session runs: the
+  plugin holds participants until the session ends, as it in effect always
+  did; code and docs now say so (#243, SVF-DEV-236).
+
+### Fixed
+
+- SRDB parameter IDs that openobsw gives other parameters. The
   b-dot dipole limit `aocs.ctrl.bdot_max_dipole` is now 0x3020, openobsw's
   `mtq_max_dipole` (it was 0x20A1, openobsw's `adcs_kp`); `aocs.fdir.*`
   moved to 0x20D0-0x20D2, `aocs.body.omega_*` to 0x20E0-0x20E3 and
   `ttc.sbt.*` to 0x3040-0x3047. SRDB parameters that are openobsw parameters
   name them (`obsw:`), and `checkcons` check 11 compares the IDs with
   openobsw (#237, SVF-DEV-233).
-- **Added:** reaction wheel torque reaches the body. The wheel model outputs
-  its momentum and the torque it took; the dynamics model applies the
-  opposite torque for wheels `rw1`, `rw2`, `rw3` (body x, y, z). The
-  gyroscopic term of the wheel momentum is not applied yet (#227,
-  SVF-DEV-234).
-- **Fixed:** the test suite's random exit aborts (`corrupted double-linked
+- the test suite's random exit aborts (`corrupted double-linked
   list`), hangs and `test_fixtures` failures: a serial-transport test left
   the OBC adapter's serial reader spinning for the rest of the session. The
   reader no longer spins on an idle port, and a test that leaves a thread
   running now fails (#215, SVF-DEV-235).
-- **Changed:** `DdsSyncProtocol.close()` no longer pretends to delete the
-  DDS participant (it called CycloneDDS's `_delete` without the handle and
-  ignored the error). Deleting DDS entities mid-session corrupts the heap
-  with CycloneDDS 11.0.1, so none is deleted while a session runs: the
-  plugin holds participants until the session ends, as it in effect always
-  did; code and docs now say so (#243, SVF-DEV-236).
-- **Fixed:** in socket mode the OBC adapter's `teardown()` took 2 s and left
+- in socket mode the OBC adapter's `teardown()` took 2 s and left
   its reader thread and the connection to Renode open, because closing a
   socket does not wake a thread waiting on it. The Renode CI job, which runs
   on `main` only, had failed on the leaked thread since #242 (SVF-DEV-235).
+- `svf console`'s `obt` command sent TC(9,128) with the 4 bytes
+  of seconds only. openobsw needs 6: up to v0.21 it read the packet CRC as
+  the missing fine time, and since openobsw#176 it rejects the TC with
+  `0x0005`. The command now sends the fine time too, so `obt 1000.5` works.
+- `svf console -c` and `--script` printed the closing `status`
+  twice when the script ended with `status` (#229).
+- the warning for a TC burst over the openobsw FreeRTOS queue
+  depth said the OBSW may drop the extra TCs. Since openobsw#152, the OBSW
+  rejects each extra TC with TM(1,2) `0x0008`, and the warning, its comments
+  and SVF-DEV-176 now say that.
+- the `checkcons` and `checkcons-full` aliases exited 0 even when
+  the check reported errors, because `tools/srdb_consistency_check.py`
+  dropped the exit code. `python -m svf.tools.checkcons`, which CI runs, was
+  not affected.
+- the known limit "the unit suite can abort at exit" is gone: its
+  cause was fixed (#215, SVF-DEV-235). The plugin page's session teardown
+  section now says what #243 made true: no DDS entity is deleted while a
+  session runs, and the plugin releases the participants when it ends
+  (SVF-DEV-236).
 
 ## [1.4.0](https://github.com/lipofefeyt/opensvf/releases/tag/v1.4.0) - 2026-11-29
 
