@@ -11,6 +11,10 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
   section now says what #243 made true: no DDS entity is deleted while a
   session runs, and the plugin releases the participants when it ends
   (SVF-DEV-236).
+- **Added:** a unit test keeps the names the OrbitFabric recovery-evidence
+  PoC imports from `tests/system/test_obsw_alignment.py` and the OBC models
+  (`ThermalHarness`, the thermal constants, `adapter._store`, ...); the
+  system tests page lists them (SVF-DEV-239).
 - **Added:** the OBC adapter accepts wire protocol v5 as well as v4. v5
   (openobsw#182) appends the thruster force to the actuator frame (41 bytes
   instead of 29); the adapter decodes it but does not feed it to the

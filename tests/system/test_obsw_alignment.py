@@ -534,6 +534,12 @@ def test_every_reported_hk_set_is_decoded_by_name(obsw: ObswHarness) -> None:
 # and the equipment fault engine, never by TC(20,1), which SAFE rejects. A:
 # the fault is cleared and the cleared value is observable while the OBSW
 # stays in SAFE. B: the fault stays and so does the out-of-limit value.
+#
+# Used outside opensvf: OrbitFabric/spacecraft-recovery-evidence-poc imports
+# ThermalHarness, _s1_failures, DT, OBC_TEMPERATURE_PARAM and the constants
+# below, and reads adapter._store (SVF-DEV-239). Rename or change them only
+# together with a note to that project; tests/unit/test_poc_dependency.py
+# fails otherwise.
 
 HARD_LIMIT_RAW = 1250.0          # 85 degC
 FAULT_RAW = 1300.0               # 90 degC

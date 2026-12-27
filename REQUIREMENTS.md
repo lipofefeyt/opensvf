@@ -669,6 +669,9 @@ Between releases the openobsw pin may move: when the first row of `docs/compatib
 **SVF-DEV-238** `[DHS]` `IMPLEMENTED`
 `OBCEmulatorAdapter` shall accept wire protocols v4 and v5, which differ only in the actuator frame: v5 (openobsw#182) appends the thruster force `thrust_x/y/z` (float32, N, body frame) to the 29-byte v4 frame, 41 bytes in all. In pipe mode it shall record the version the start-up banner names (`wire_protocol`) and refuse any version other than these two. It shall tell the actuator frames apart by length: 29 bytes gives a thruster force of zero, 41 bytes the force sent (`thrust`), and a frame of any other length shall be dropped with a warning. Feeding the force to the dynamics is not part of this requirement (#248). Given `--obsw`, `checkcons` shall accept an `obsw_actuator_frame_t` with all of the thrust fields or none, and report an error when only some are there. `wire_protocol` in `docs/compatibility.yaml` shall be one version or a list, and the row for this checkout and the README table shall name every version the adapter accepts (#249).
 
+**SVF-DEV-239** `[SYS]` `IMPLEMENTED`
+The names the OrbitFabric recovery-evidence PoC imports from opensvf shall keep their names, values and call signatures: from `tests/system/test_obsw_alignment.py` `ThermalHarness` (a subclass of `ObswHarness` with `run(ticks)`, `stick(raw)` and the adapter's `_store`), `_s1_failures(packets)`, `DT`, `OBC_TEMPERATURE_PARAM`, `HARD_LIMIT_RAW`, `FAULT_RAW`, `TEMPERATURE_SOFT_LIMIT`, `TEMPERATURE_HARD_LIMIT`, `SAFE_MODE_ENTRY`, `NOMINAL_ENTRY`, `SEVERITY_HIGH`; `MODE_NOMINAL`, `MODE_SAFE`, `NOMINAL_RAW` and `PusService12`. A test shall fail when one is renamed or changes value, and `docs/system-tests.md` shall list them.
+
 ---
 
 ## Test Orchestration Requirements [ORC]
@@ -1251,6 +1254,7 @@ loads are connected and drop to 0 V when UVLO disconnects them.
 | SVF-DEV-236   | ABS  | IMPLEMENTED |  -  | test_close_deletes_nothing_and_the_participant_stays_usable |
 | SVF-DEV-237   | SYS  | IMPLEMENTED |  -  | test_unreleased_row_carries_the_moved_pin |
 | SVF-DEV-238   | DHS  | IMPLEMENTED |  -  | test_supported_banner_is_accepted_and_recorded |
+| SVF-DEV-239   | SYS  | IMPLEMENTED |  -  | test_poc_constants_keep_their_names_and_values |
 | CAN-001       | CAN  | IMPLEMENTED | M30 | test_extended_id_out_of_range_raises |
 | CAN-002       | CAN  | IMPLEMENTED | M30 | test_tx_message_routed_to_command_store |
 | CAN-003       | CAN  | IMPLEMENTED | M30 | test_bus_error_fault_causes_bus_off |
