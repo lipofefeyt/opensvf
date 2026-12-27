@@ -6,6 +6,11 @@ which has the full notes. Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## Unreleased
 
+- **Docs:** the known limit "the unit suite can abort at exit" is gone: its
+  cause was fixed (#215, SVF-DEV-235). The plugin page's session teardown
+  section now says what #243 made true: no DDS entity is deleted while a
+  session runs, and the plugin releases the participants when it ends
+  (SVF-DEV-236).
 - **Added:** the OBC adapter accepts wire protocol v5 as well as v4. v5
   (openobsw#182) appends the thruster force to the actuator frame (41 bytes
   instead of 29); the adapter decodes it but does not feed it to the
